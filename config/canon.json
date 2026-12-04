@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "brand_en": "Menderwood",
+    "brand_ru": "Починим мир!",
+    "handle": "@menderwood",
+    "youtube_handle": "@menderwood",
+    "instagram_handle": "@menderwood",
+    "forbidden_brand_names": [
+      "Fix-It Friends"
+    ],
+    "visual_style": "Pixar/DreamWorks family-friendly 3D, warm 5200K sunlit woodland workshop village, calm low-stimulation pacing",
+    "source_manifest": "00_КАНОН_4_ГЕРОЕВ_3D/3D_LOCK_PACKS/CHAR_LOCK_MANIFEST.json",
+    "units": "meters",
+    "scale_order_tallest_to_shortest": [
+      "CHAR_BRUNO_V1",
+      "CHAR_BONNIE_V1",
+      "CHAR_SPARK_V1",
+      "CHAR_OLLIE_V1"
+    ]
+  },
+  "heroes": {
+    "CHAR_BRUNO_V1": {
+      "asset_id": "CHAR_BRUNO_V1",
+      "name_ru": "Бруно",
+      "name_en": "Bruno",
+      "species": "beaver",
+      "gender": "male",
+      "age_perception": "6 years",
+      "height_m": 1.0,
+      "total_height_m": 1.08,
+      "head_to_body_ratio": "1:2.1",
+      "canonical_sheet_path": "../листы_героев/02_Бруно_лист_канон_RU.png",
+      "canonical_sheet_sha256": "6A45FCB895607972AA646FDE8D9A66C3B2D9D656AB0A03AECB313692596CB05F",
+      "palette_hex": {
+        "fur_main": "#9B5A2E",
+        "muzzle_tan": "#E4BD92",
+        "hard_hat_yellow": "#F8C51E",
+        "gear_emblem": "#D9781E",
+        "overalls_blue": "#2962B8",
+        "tool_belt_leather": "#B06825",
+        "flat_tail": "#5E3722"
+      },
+      "must_have": [
+        "Yellow safety hard hat with centered 8-tooth orange-brown gear emblem (BRUNO ONLY)",
+        "Royal-blue denim overalls with matching 8-tooth orange-yellow gear emblem on chest bib",
+        "Two prominent white beaver buck teeth and tan muzzle",
+        "Tan leather tool belt with metal buckle, silver wrench, red and blue screwdrivers",
+        "Large flat diamond-crosshatched brown beaver tail",
+        "Barefoot padded beaver feet"
+      ],
+      "never_include": [
+        "Boots, shoes, or sneakers",
+        "Crossed-hammers emblem on hard hat",
+        "Aviator goggles or eyeglasses",
+        "Red bandana or green scarf",
+        "Fluffy squirrel tail"
+      ],
+      "comedy_gags": {
+        "ru": "Сначала прибей — потом читай чертёж! Автономный плоский хвост барабанит и шлёпает по столу, в задумчивости сгрызает нужную деревянную деталь и учится делать глубокий вдох («Дыхание животом бобра»).",
+        "en": "Hammer first, read blueprint later! Autonomous flat tail drums and slaps the workbench, absentmindedly chews the wrong wooden piece, and resets with 'Beaver Belly Breaths'."
+      },
+      "anchor_prompt_en": "Bruno, a cute young male 3D animated beaver builder (6 years old, 100 cm tall, Pixar/DreamWorks cinematic 3D style) for the series \"Menderwood\". He has warm chestnut-brown plush fur, a light tan muzzle, two prominent white beaver buck teeth, a bright yellow safety hard hat with a centered orange-brown 8-tooth gear emblem, royal-blue denim overalls with a matching orange-yellow gear emblem on the chest pocket, a tan leather tool belt with metal buckle, wrench, and screwdrivers, a large flat diamond-crosshatched brown beaver tail, and bare padded beaver feet (NO shoes). Maintain identical proportions, gear emblem, teeth, and warm friendly builder expression in every frame.",
+      "negative_prompt_en": "NO boots, NO shoes, NO sneakers, NO crossed-hammers helmet emblem, NO aviator goggles, NO eyeglasses, NO red bandana, NO green scarf, NO fluffy squirrel tail, NO 2D flat cartoon, NO watermark.",
+      "status": "ANCHOR_LOCKED_V1"
+    },
+    "CHAR_BONNIE_V1": {
+      "asset_id": "CHAR_BONNIE_V1",
+      "name_ru": "Бонни",
+      "name_en": "Bonnie",
+      "species": "panda",
+      "gender": "female",
+      "age_perception": "~5-6 years",
+      "height_m": 0.95,
+      "total_height_m": 0.99,
+      "head_to_body_ratio": "1:2.0",
+      "canonical_sheet_path": "../листы_героев/03_Бонни_лист_канон_RU.png",
+      "canonical_sheet_sha256": "BFED128354E980A9ECA308594DE839DF66101E6C89E4495E2BA305C73161CE45",
+      "palette_hex": {
+        "fur_white": "#FAF6F0",
+        "fur_black": "#262220",
+        "paw_pads": "#A87D6A",
+        "bandana_red": "#D92B2B",
+        "compass_gold": "#D9A438",
+        "backpack_terracotta": "#B85B3F",
+        "backpack_olive": "#6C843B",
+        "straps_red": "#C93B4B"
+      },
+      "must_have": [
+        "CLEAN round white panda forehead and round black ears with STRICTLY NO goggles",
+        "Bright red woven neck bandana tied in front (BONNIE ONLY)",
+        "Round gold explorer compass pendant on chest (BONNIE ONLY)",
+        "Terracotta-and-olive backpack with crisp white paw-print emblem and red shoulder straps",
+        "Barefoot dark panda paws with tan pads"
+      ],
+      "never_include": [
+        "Aviator goggles on forehead",
+        "Eyeglasses or sunglasses",
+        "Yellow construction hard hat",
+        "Green utility vest or green scarf",
+        "Boots or shoes"
+      ],
+      "comedy_gags": {
+        "ru": "Королева спонтанного тест-драйва: нажимает запретную красную кнопку («лапка делает ТЫК!»), сворачивается в круглый мячик-панда-перекат, роняет вкусняшки из рюкзака и невозмутимо хрустит зелёным яблоком.",
+        "en": "Zero impulse control around forbidden red buttons, instant tactical 'Panda Roll' into autumn leaves with snacks spilling from her paw-print backpack, still catches and crunches her green apple."
+      },
+      "anchor_prompt_en": "Bonnie, a cute young female 3D animated panda explorer (~5-6 years old, 95 cm tall, Pixar/DreamWorks cinematic 3D style) for the series \"Menderwood\". She has fluffy warm-white and charcoal-black panda fur, round black panda ears, big warm brown eyes inside classic black eye patches, and a CLEAN round white panda forehead with STRICTLY NO goggles anywhere on her head or face. She wears a bright red woven neck bandana tied in front, a round gold explorer compass pendant hanging on her chest, a terracotta-and-olive explorer backpack with a white paw-print icon and red shoulder straps, and bare dark panda paws with tan pads. Maintain identical proportions and zero goggles in every frame.",
+      "negative_prompt_en": "NO aviator goggles, NO goggles on forehead, NO eyeglasses, NO sunglasses, NO yellow hard hat, NO green vest, NO green scarf, NO boots, NO shoes, NO purple fur, NO 2D flat cartoon, NO watermark.",
+      "status": "ANCHOR_LOCKED_V1"
+    },
+    "CHAR_SPARK_V1": {
+      "asset_id": "CHAR_SPARK_V1",
+      "name_ru": "Спарк",
+      "name_en": "Spark",
+      "species": "hedgehog",
+      "gender": "female",
+      "age_perception": "~6 years",
+      "height_m": 0.85,
+      "total_height_m": 0.89,
+      "head_to_body_ratio": "1:2.1",
+      "canonical_sheet_path": "../листы_героев/01_Спарк_лист_канон_RU.png",
+      "canonical_sheet_sha256": "B9CD53434F65B1AD1617F4AB4E91CE32F411C22745CB46AA8B324B8F43A913E9",
+      "palette_hex": {
+        "quills_root": "#5A3825",
+        "quills_tip": "#B67C4D",
+        "face_skin": "#F2D6BE",
+        "vest_and_backpack": "#6E853D",
+        "tshirt": "#F0E2C4",
+        "shorts": "#A98B6A",
+        "goggles_brass": "#B8863B",
+        "boots": "#7D4E2D"
+      },
+      "must_have": [
+        "Layered brown-to-caramel spiky quills",
+        "Brass-and-leather aviator goggles pushed up on forehead (SPARK ONLY)",
+        "Olive-green utility vest with pockets over cream t-shirt and tan shorts",
+        "Olive-green canvas backpack",
+        "Chunky brown lace-up boots"
+      ],
+      "never_include": [
+        "Yellow construction hard hat",
+        "Round eyeglasses on eyes",
+        "Red neck bandana",
+        "Blue denim overalls",
+        "Bare feet",
+        "Fix-It Friends logo"
+      ],
+      "comedy_gags": {
+        "ru": "Синдром мега-кнопки: чертит огромный 17-шестерёнчатый комбайн для крошечной поломки, иголки встают дыбом шаром-одуванчиком, латунные очки-авиаторы сползают на нос, а потом смеётся: «Давай попробуем по-другому!»",
+        "en": "Mega-Button Syndrome: sketches giant 17-gear Rube Goldberg machines for tiny problems, spiky quills puff up like a dandelion as aviator goggles drop onto her nose, then smiles: 'Let's try a simpler way!'"
+      },
+      "anchor_prompt_en": "Spark, a cute young female 3D animated hedgehog inventor (~6 years old, 85 cm tall, Pixar/DreamWorks cinematic 3D style) for the series \"Menderwood\". She has layered spiky warm-brown quills with lighter caramel tips, a soft cream-peach face, big expressive warm brown eyes, a tiny dark-brown button nose, brass-and-leather aviator goggles pushed up on her forehead, an olive-green utility vest with flap pockets over a cream t-shirt, tan shorts, an olive-green canvas backpack, and chunky brown lace-up boots. Maintain identical facial structure, quill layering, outfit colors, and proportions in every frame.",
+      "negative_prompt_en": "NO yellow hard hat, NO construction helmet, NO eyeglasses on eyes, NO purple feathers, NO red neck bandana, NO blue overalls, NO bare feet, NO 2D flat cartoon, NO extra limbs, NO watermark, NO \"Fix-It Friends\" text.",
+      "status": "ANCHOR_LOCKED_V1"
+    },
+    "CHAR_OLLIE_V1": {
+      "asset_id": "CHAR_OLLIE_V1",
+      "name_ru": "Оли",
+      "name_en": "Ollie",
+      "species": "owl",
+      "gender": "male",
+      "age_perception": "~6-7 years",
+      "height_m": 0.78,
+      "total_height_m": 0.8,
+      "head_to_body_ratio": "1:1.9",
+      "canonical_sheet_path": "../листы_героев/04_Оли_лист_канон_RU.png",
+      "canonical_sheet_sha256": "9C790C90AD17AD8CDB54D2C4152587134D71081C80FE2A8ECF638E9694EE87BF",
+      "palette_hex": {
+        "feathers_main": "#8B5A33",
+        "feathers_dark": "#5C381E",
+        "feathers_highlight": "#C99563",
+        "facial_disc_belly": "#F5E6D3",
+        "beak_and_feet": "#F5A623",
+        "glasses_bronze": "#4A3121",
+        "scarf_green": "#6B9E2E",
+        "vest_and_backpack": "#7D4E2B",
+        "bedroll_beige": "#C2B59B"
+      },
+      "must_have": [
+        "Rich walnut-brown layered owl feathers with cream-beige facial disc and belly (NOT purple)",
+        "Large round dark-bronze classic eyeglasses worn directly OVER HIS EYES (OLLIE ONLY)",
+        "Bright grass-green chunky knitted scarf wrapped around neck (OLLIE ONLY)",
+        "Brown leather pocketed vest with CLEAN chest (NO compass)",
+        "Brown leather backpack with rolled beige-olive bedroll strapped horizontally on top",
+        "Amber-yellow beak and bare 3-front/1-back owl feet"
+      ],
+      "never_include": [
+        "Aviator goggles on forehead",
+        "Compass pendant on chest or backpack",
+        "Purple or lavender feathers",
+        "Red bandana or yellow hard hat",
+        "Shoes or boots"
+      ],
+      "comedy_gags": {
+        "ru": "Профессор-драматизатор: круглые очки запотевают белым паром, пока он читает лекцию пустому пню, поворот головы на 180°, мгновенный пушистый совиный шар при громком звуке и игра «Совиные глазки — найди 3 тихие детали».",
+        "en": "Tiny professor whose round glasses fog up while lecturing an empty tree stump, 180-degree owl head turn, instant emergency 'Owl Puff-Ball' mode, and 'Owl Eyes I-Spy' sensory grounding tool."
+      },
+      "anchor_prompt_en": "Ollie, a cute young male 3D animated brown owl observer (~6-7 years old, 78 cm tall, Pixar/DreamWorks cinematic 3D style) for the series \"Menderwood\". He has rich walnut-brown layered owl feathers on his head, wings, and back, a soft cream-beige facial disc and belly, a warm yellow-orange beak and bare yellow owl feet, and large round dark-bronze classic eyeglasses worn directly OVER HIS EYES (NOT aviator goggles on his forehead). He wears a bright grass-green chunky knitted scarf wrapped around his neck, a brown leather explorer vest with flap pockets (CLEAN chest, NO compass), and a brown leather explorer backpack with a rolled beige-olive bedroll strapped horizontally on top. Maintain identical brown feathering, round glasses, green knitted scarf, and proportions in every frame.",
+      "negative_prompt_en": "NO aviator goggles, NO goggles on forehead, NO chest compass, NO compass pendant, NO purple feathers, NO lavender feathers, NO yellow hard hat, NO red bandana, NO blue overalls, NO shoes, NO 2D flat cartoon, NO watermark.",
+      "status": "ANCHOR_LOCKED_V1"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "dev": {
+    "description": "Локальная разработка и безопасный оффлайн dry-run (без сети и загрузки на YouTube)",
+    "default_mode": "dry_run",
+    "default_offline": true,
+    "default_max_shorts": 2,
+    "default_max_longs": 1,
+    "default_privacy": "private",
+    "default_shorts_theme": "shorts_bold",
+    "default_long_theme": "long_cinema"
+  },
+  "staging": {
+    "description": "Тестовая публикация в закрытом/непубличном доступе перед боевым запуском",
+    "default_mode": "dry_run",
+    "default_offline": false,
+    "default_max_shorts": 1,
+    "default_max_longs": 1,
+    "default_privacy": "unlisted",
+    "default_shorts_theme": "shorts_bold",
+    "default_long_theme": "long_cinema"
+  },
+  "prod": {
+    "description": "Продакшн-профиль (отложенная публикация по расписанию для GitHub Actions)",
+    "default_mode": "dry_run",
+    "default_offline": false,
+    "default_max_shorts": 3,
+    "default_max_longs": 1,
+    "default_privacy": "scheduled",
+    "default_shorts_theme": "shorts_bold",
+    "default_long_theme": "long_cinema"
+  }
+}

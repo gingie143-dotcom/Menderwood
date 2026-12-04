@@ -1,0 +1,11 @@
+.env
+output/
+mpt/
+__pycache__/
+*.pyc
+.ruff_cache/
+.venv/
+venv/
+*.mp4
+*.jpg
+client_secret*.json

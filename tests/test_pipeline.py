@@ -1,0 +1,786 @@
+"""Оффлайн unit-тесты для TubeFlow Studio (YouTube Shorts + Длинные видео).
+
+Тесты не обращаются к реальному YouTube API, Gemini, Pexels или Telegram.
+Запуск: python -m unittest discover -s tests -v
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import tomllib
+import unittest
+import urllib.error
+import urllib.request
+from datetime import date, datetime
+from pathlib import Path
+from unittest.mock import patch
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import admin_panel  # noqa: E402
+import auth_youtube  # noqa: E402
+import manage  # noqa: E402
+import pipeline  # noqa: E402
+
+
+def make_config(**overrides) -> pipeline.Config:
+    defaults = dict(
+        mode="production",
+        app_env="prod",
+        youtube_client_id="client-id",
+        youtube_client_secret="secret-client-value",
+        youtube_refresh_token="secret-refresh-token",
+        pexels_key="secret-pexels-key",
+        output_dir=Path(tempfile.mkdtemp(prefix="tubeflow-test-")),
+    )
+    defaults.update(overrides)
+    return pipeline.Config(**defaults)
+
+
+class FakeResponse:
+    def __init__(self, status_code=200, json_data=None, text="", headers=None, content=b""):
+        self.status_code = status_code
+        self._json_data = json_data
+        self.text = text or (json.dumps(json_data) if json_data is not None else "")
+        self.headers = headers or {}
+        self.content = content
+
+    def json(self):
+        return self._json_data
+
+
+class DualFormatSlotPlanningTests(unittest.TestCase):
+    def test_plans_both_shorts_and_nearest_long_slot(self):
+        # 2026-12-07 — понедельник (mon), входит в ('mon', 'wed', 'fri')
+        now = datetime(2026, 12, 7, 9, 0, tzinfo=pipeline.local_tz(3))
+        plan = pipeline.plan_slots(
+            now,
+            [],
+            shorts_times=("11:00", "15:00", "19:00"),
+            long_times=("18:00",),
+            long_days=("mon", "wed", "fri"),
+            shorts_max_per_run=2,
+            long_max_per_run=1,
+            daily_upload_cap=6,
+            timezone_offset_hours=3,
+        )
+        self.assertEqual(
+            [(s.kind, s.scheduled_at.strftime("%Y-%m-%d %H:%M")) for s in plan.slots],
+            [
+                ("short", "2026-12-07 11:00"),
+                ("short", "2026-12-07 15:00"),
+                ("long", "2026-12-07 18:00"),
+            ],
+        )
+        self.assertEqual(plan.reason, "")
+
+    def test_long_does_not_skip_to_next_day_if_nearest_slot_occupied(self):
+        # 2026-12-07 — понедельник, 18:00 уже занято на YouTube -> среда 18:00 НЕ планируем заранее.
+        now = datetime(2026, 12, 7, 16, 0, tzinfo=pipeline.local_tz(3))
+        mon_18 = pipeline.slot_datetime(date(2026, 12, 7), "18:00", 3)
+        existing = [
+            pipeline.ExistingVideo("v1", "Existing Long", "private", mon_18.astimezone(pipeline.UTC), None, 240, False)
+        ]
+        plan = pipeline.plan_slots(
+            now,
+            existing,
+            enable_shorts=False,
+            enable_long_videos=True,
+            long_times=("18:00",),
+            long_days=("mon", "wed", "fri"),
+            timezone_offset_hours=3,
+        )
+        self.assertEqual(plan.slots, [])
+        self.assertTrue(any("occupied" in r for r in plan.skipped_reasons))
+
+    def test_long_advances_to_next_allowed_weekday_when_today_slot_passed(self):
+        # 2026-12-07 — понедельник 20:00 (слот 18:00 уже прошёл) -> следующий слот в среду 2026-12-09 18:00.
+        now = datetime(2026, 12, 7, 20, 0, tzinfo=pipeline.local_tz(3))
+        plan = pipeline.plan_slots(
+            now,
+            [],
+            enable_shorts=False,
+            enable_long_videos=True,
+            long_times=("18:00",),
+            long_days=("mon", "wed", "fri"),
+            timezone_offset_hours=3,
+        )
+        self.assertEqual(len(plan.slots), 1)
+        self.assertEqual(plan.slots[0].kind, "long")
+        self.assertEqual(plan.slots[0].scheduled_at.strftime("%Y-%m-%d %H:%M"), "2026-12-09 18:00")
+
+    def test_shorts_roll_to_tomorrow_after_last_slot(self):
+        now = datetime(2026, 12, 7, 18, 50, tzinfo=pipeline.local_tz(3))
+        plan = pipeline.plan_slots(
+            now,
+            [],
+            enable_shorts=True,
+            enable_long_videos=False,
+            shorts_times=("11:00", "15:00", "19:00"),
+            shorts_max_per_run=2,
+            timezone_offset_hours=3,
+        )
+        self.assertEqual(
+            [s.scheduled_at.strftime("%Y-%m-%d %H:%M") for s in plan.slots],
+            ["2026-12-08 11:00", "2026-12-08 15:00"],
+        )
+
+    def test_daily_upload_cap_is_enforced(self):
+        now = datetime(2026, 12, 7, 9, 0, tzinfo=pipeline.local_tz(3))
+        existing = [
+            pipeline.ExistingVideo(
+                f"v{i}",
+                f"Old {i}",
+                "public",
+                None,
+                datetime(2026, 12, 7, 8, i, tzinfo=pipeline.local_tz(3)).astimezone(pipeline.UTC),
+                30,
+                True,
+            )
+            for i in range(5)
+        ]
+        plan = pipeline.plan_slots(
+            now,
+            existing,
+            shorts_max_per_run=3,
+            long_max_per_run=1,
+            daily_upload_cap=6,
+            timezone_offset_hours=3,
+        )
+        self.assertEqual(len(plan.slots), 1)
+        self.assertEqual(plan.existing_today_count, 5)
+
+        full = existing + [
+            pipeline.ExistingVideo(
+                "v6", "Old 6", "public", None, datetime(2026, 12, 7, 8, 30, tzinfo=pipeline.local_tz(3)).astimezone(pipeline.UTC)
+            )
+        ]
+        plan_full = pipeline.plan_slots(now, full, daily_upload_cap=6, timezone_offset_hours=3)
+        self.assertEqual(plan_full.slots, [])
+        self.assertEqual(plan_full.reason, "daily_cap_reached")
+
+    def test_format_filter_and_disable_flags(self):
+        now = datetime(2026, 12, 7, 9, 0, tzinfo=pipeline.local_tz(3))
+        only_long = pipeline.plan_slots(now, [], format_filter="long")
+        self.assertTrue(all(s.kind == "long" for s in only_long.slots))
+        disabled = pipeline.plan_slots(now, [], enable_shorts=False, enable_long_videos=False)
+        self.assertEqual(disabled.slots, [])
+        self.assertEqual(disabled.reason, "formats_disabled")
+
+
+class ScriptAndMetadataTests(unittest.TestCase):
+    def test_all_preset_scripts_pass_validation(self):
+        presets = pipeline._read_json_mapping(pipeline.PRESETS_FILE, "presets")
+        for lang in ("ru", "en"):
+            pack = presets[lang]
+            for idx, item in enumerate(pack["shorts"]["fallback_scripts"]):
+                ok, reason = pipeline.validate_short_script(item)
+                self.assertTrue(ok, f"{lang} short #{idx}: {reason}")
+            for idx, item in enumerate(pack["long_videos"]["fallback_scripts"]):
+                ok, reason = pipeline.validate_long_script(item)
+                self.assertTrue(ok, f"{lang} long #{idx}: {reason}")
+
+        content = pipeline.load_content_config(pipeline.CONTENT_FILE)
+        self.assertGreaterEqual(len(content["shorts"]["fallback_scripts"]), 1)
+        self.assertGreaterEqual(len(content["long_videos"]["fallback_scripts"]), 1)
+
+    def test_short_and_long_script_rejections(self):
+        bad_short = {
+            "title": "Bad <Title>",
+            "hook": "Too short",
+            "body": "Just some generic words without anything concrete or actionable at all in this text.",
+            "cta": "Save.",
+            "terms": "only one term",
+        }
+        ok, _ = pipeline.validate_short_script(bad_short)
+        self.assertFalse(ok)
+
+        presets = pipeline._read_json_mapping(pipeline.PRESETS_FILE, "presets")
+        valid_long = dict(presets["ru"]["long_videos"]["fallback_scripts"][0])
+        bad_long = dict(valid_long)
+        bad_long["chapters"] = valid_long["chapters"][:2]
+        ok_long, _ = pipeline.validate_long_script(bad_long)
+        self.assertFalse(ok_long)
+
+        self.assertTrue(pipeline.title_is_similar("Правило первых 20 минут без экрана!", ["правило первых 20 минут без экрана"]))
+
+    def test_parse_script_json_handles_markdown_fences(self):
+        parsed = pipeline.parse_script_json('Here is JSON:\n```json\n{"title": "Test", "hook": "H"}\n```')
+        self.assertEqual(parsed["title"], "Test")
+
+    def test_chapter_timestamps_and_youtube_metadata(self):
+        content = pipeline.load_content_config(pipeline.CONTENT_FILE)
+        long_script = content["long_videos"]["fallback_scripts"][0]
+        timestamps = pipeline.estimate_chapter_timestamps(long_script, voice_rate=1.05)
+        self.assertEqual(timestamps[0][0], "00:00")
+        self.assertEqual(len(timestamps), len(long_script["chapters"]))
+
+        slot = pipeline.ScheduledSlot(
+            "long",
+            datetime(2026, 12, 9, 18, 0, tzinfo=pipeline.local_tz(3)),
+            "long_cinema",
+        )
+        cfg = make_config(youtube_privacy="scheduled", youtube_category_id="27")
+        meta = pipeline.build_youtube_metadata(cfg, "long", long_script, slot, content_data=content)
+        self.assertEqual(meta["status"]["privacyStatus"], "private")
+        self.assertEqual(meta["status"]["publishAt"], "2026-12-09T15:00:00Z")
+        self.assertEqual(meta["snippet"]["categoryId"], "27")
+        self.assertIn("00:00", meta["snippet"]["description"])
+
+        short_script = content["shorts"]["fallback_scripts"][0]
+        short_slot = pipeline.ScheduledSlot(
+            "short",
+            datetime(2026, 12, 9, 11, 0, tzinfo=pipeline.local_tz(3)),
+            "shorts_bold",
+        )
+        cfg_public = make_config(youtube_privacy="public", youtube_add_shorts_tag=True)
+        short_meta = pipeline.build_youtube_metadata(cfg_public, "short", short_script, short_slot, content_data=content)
+        self.assertEqual(short_meta["status"]["privacyStatus"], "public")
+        self.assertNotIn("publishAt", short_meta["status"])
+        self.assertIn("#Shorts", short_meta["snippet"]["description"])
+
+        with self.assertRaises(pipeline.TubeFlowError):
+            pipeline.validate_youtube_metadata(
+                {
+                    "snippet": {"title": "Valid Title", "description": "Valid", "tags": []},
+                    "status": {"privacyStatus": "public", "publishAt": "2026-12-09T15:00:00Z"},
+                },
+                "short",
+            )
+
+    def test_menderwood_canon_locked_and_enforced(self):
+        self.assertEqual(pipeline.DEFAULT_MODEL, "deepseek-chat")
+        self.assertEqual(pipeline.DEFAULT_LLM_BASE, "https://api.deepseek.com/v1")
+        canon = pipeline.load_character_canon()
+        self.assertEqual(
+            list(canon["heroes"].keys()),
+            ["CHAR_SPARK_V1", "CHAR_BRUNO_V1", "CHAR_BONNIE_V1", "CHAR_OLLIE_V1"],
+        )
+        prompt_block = pipeline.build_canon_prompt_block(canon, "ru")
+        for marker in ("Bruno", "Bonnie", "Spark", "Ollie", "Fix-It Friends", "100 cm", "78 cm"):
+            self.assertIn(marker, prompt_block)
+
+        content = pipeline.load_content_config(pipeline.CONTENT_FILE)
+        self.assertEqual(content["channel"]["handle"], "@menderwood")
+        for idx, item in enumerate(content["shorts"]["fallback_scripts"]):
+            ok, reason = pipeline.validate_short_script(item)
+            self.assertTrue(ok, f"content short #{idx}: {reason}")
+        for idx, item in enumerate(content["long_videos"]["fallback_scripts"]):
+            ok, reason = pipeline.validate_long_script(item)
+            self.assertTrue(ok, f"content long #{idx}: {reason}")
+
+        # Запрещаем старый бренд и нарушение канона героев.
+        bad_brand = dict(content["shorts"]["fallback_scripts"][0])
+        bad_brand["body"] = "Fix-It Friends show 1 simple machine instead of complicated gears in the forest."
+        ok_brand, _ = pipeline.validate_short_script(bad_brand)
+        self.assertFalse(ok_brand)
+
+        bad_bonnie = dict(content["shorts"]["fallback_scripts"][0])
+        bad_bonnie["body"] = "Bonnie puts on aviator goggles for 2 minutes instead of packing her red bandana."
+        ok_bonnie, _ = pipeline.validate_short_script(bad_bonnie)
+        self.assertFalse(ok_bonnie)
+
+        bad_spark = dict(content["shorts"]["fallback_scripts"][0])
+        bad_spark["body"] = "Spark wears a yellow hard hat for 3 hours instead of her olive vest."
+        ok_spark, _ = pipeline.validate_short_script(bad_spark)
+        self.assertFalse(ok_spark)
+
+    def test_llm_short_and_long_prompts_inject_locked_canon(self):
+        cfg = make_config(offline=False, no_llm=False, gemini_key="fake-key")
+        content = pipeline.load_content_config(pipeline.CONTENT_FILE)
+        captured: list[str] = []
+
+        def fake_call(_cfg, system_prompt, _user_prompt, max_tokens):
+            captured.append(system_prompt)
+            return None
+
+        with patch.object(pipeline, "_call_gemini_json", side_effect=fake_call):
+            pipeline.generate_short_script_llm(cfg, content, [])
+            pipeline.generate_long_script_llm(cfg, content, [])
+
+        self.assertEqual(len(captured), 2)
+        for prompt in captured:
+            self.assertIn("LOCKED SERIES CANON", prompt)
+            self.assertIn("Bruno", prompt)
+            self.assertIn("Bonnie", prompt)
+            self.assertIn("Spark", prompt)
+            self.assertIn("Ollie", prompt)
+
+
+class MptConfigTests(unittest.TestCase):
+    def test_ensure_mpt_config_for_9_16_and_16_9(self):
+        with tempfile.TemporaryDirectory(prefix="tubeflow-mpt-") as tmp:
+            mpt = Path(tmp) / "mpt"
+            mpt.mkdir()
+            (mpt / "cli.py").write_text("# stub\n", encoding="utf-8")
+            (mpt / "resource" / "fonts").mkdir(parents=True)
+            (mpt / "resource" / "fonts" / "RussoOne-Regular.ttf").write_bytes(b"0" * 12000)
+            (mpt / "resource" / "fonts" / "Anton-Regular.ttf").write_bytes(b"0" * 12000)
+
+            cfg = make_config(mpt_dir=mpt)
+            long_theme = pipeline.load_video_theme("long_cinema")
+            pipeline.ensure_mpt_config(cfg, long_theme, "16:9")
+            ui = tomllib.loads((mpt / "config.toml").read_text(encoding="utf-8"))["ui"]
+            self.assertEqual(ui["video_aspect_pexels"], "16:9")
+            self.assertEqual(ui["bgm_type"], "random")
+            self.assertTrue(ui["subtitle_enabled"])
+
+            short_no_sub = pipeline.VideoTheme(format="short", subtitle_enabled=False)
+            pipeline.ensure_mpt_config(cfg, short_no_sub, "9:16")
+            ui2 = tomllib.loads((mpt / "config.toml").read_text(encoding="utf-8"))["ui"]
+            self.assertEqual(ui2["video_aspect_pexels"], "9:16")
+            self.assertFalse(ui2["subtitle_enabled"])
+
+    def test_ensure_mpt_config_prefers_pixabay_when_configured(self):
+        with tempfile.TemporaryDirectory(prefix="tubeflow-mpt-px-") as tmp:
+            mpt = Path(tmp) / "mpt"
+            mpt.mkdir()
+            (mpt / "cli.py").write_text("# stub\n", encoding="utf-8")
+            (mpt / "resource" / "fonts").mkdir(parents=True)
+            (mpt / "resource" / "fonts" / "Anton-Regular.ttf").write_bytes(b"0" * 12000)
+
+            cfg = make_config(mpt_dir=mpt, pexels_key="", pixabay_key="secret-pixabay-key")
+            short_theme = pipeline.load_video_theme("shorts_bold")
+            pipeline.ensure_mpt_config(cfg, short_theme, "9:16")
+            app = tomllib.loads((mpt / "config.toml").read_text(encoding="utf-8"))["app"]
+            self.assertEqual(app["video_source"], "pixabay")
+            self.assertEqual(app["pixabay_api_keys"], ["secret-pixabay-key"])
+            self.assertEqual(app["pexels_api_keys"], [])
+            redacted = pipeline.redact_for_config(f"err {cfg.pixabay_key}", cfg)
+            self.assertNotIn("secret-pixabay-key", redacted)
+
+
+class YouTubeApiMockTests(unittest.TestCase):
+    def test_parse_iso8601_duration(self):
+        self.assertEqual(pipeline.parse_iso8601_duration("PT45S"), 45)
+        self.assertEqual(pipeline.parse_iso8601_duration("PT3M12S"), 192)
+        self.assertEqual(pipeline.parse_iso8601_duration("PT1H2M3S"), 3723)
+        self.assertEqual(pipeline.parse_iso8601_duration("invalid"), 0)
+
+    def test_refresh_list_upload_thumb_playlist(self):
+        cfg = make_config()
+
+        with patch.object(pipeline.requests, "post", return_value=FakeResponse(200, {"access_token": "tok-123"})):
+            token = pipeline.youtube_refresh_access_token(cfg)
+        self.assertEqual(token, "tok-123")
+
+        with patch.object(pipeline.requests, "post", return_value=FakeResponse(401, text="invalid_grant")):
+            with self.assertRaises(pipeline.YouTubeError) as ctx:
+                pipeline.youtube_refresh_access_token(cfg)
+            self.assertTrue(ctx.exception.fatal)
+
+        def fake_get(url, **_kwargs):
+            if url.endswith("/channels"):
+                return FakeResponse(
+                    200,
+                    {
+                        "items": [
+                            {
+                                "id": "UC123",
+                                "snippet": {"title": "My Channel"},
+                                "contentDetails": {"relatedPlaylists": {"uploads": "UU123"}},
+                            }
+                        ]
+                    },
+                )
+            if url.endswith("/playlistItems"):
+                return FakeResponse(200, {"items": [{"contentDetails": {"videoId": "vid1"}}]})
+            if url.endswith("/videos"):
+                return FakeResponse(
+                    200,
+                    {
+                        "items": [
+                            {
+                                "id": "vid1",
+                                "snippet": {"title": "First Short", "description": "#Shorts", "publishedAt": "2026-12-01T10:00:00Z"},
+                                "status": {"privacyStatus": "private", "publishAt": "2026-12-08T08:00:00Z"},
+                                "contentDetails": {"duration": "PT42S"},
+                            }
+                        ]
+                    },
+                )
+            raise AssertionError(f"Unexpected GET {url}")
+
+        with patch.object(pipeline.requests, "get", side_effect=fake_get):
+            ch_info, videos = pipeline.youtube_list_recent_videos(cfg, "tok-123")
+        self.assertEqual(ch_info["id"], "UC123")
+        self.assertEqual(len(videos), 1)
+        self.assertTrue(videos[0].is_short)
+        self.assertEqual(videos[0].duration_seconds, 42)
+
+        with tempfile.TemporaryDirectory(prefix="tubeflow-up-") as tmp:
+            vid_file = Path(tmp) / "video.mp4"
+            vid_file.write_bytes(b"ftypmp42" + b"0" * 1024)
+            thumb_file = Path(tmp) / "thumb.jpg"
+            thumb_file.write_bytes(b"\xff\xd8\xff\xe0" + b"0" * 128)
+
+            def fake_post(url, **_kwargs):
+                if "upload/youtube/v3/videos" in url:
+                    return FakeResponse(200, headers={"Location": "https://upload.example/session-1"})
+                if "thumbnails/set" in url:
+                    return FakeResponse(403, text="forbidden unverified")
+                if "playlistItems" in url:
+                    return FakeResponse(200, {"id": "pli1"})
+                raise AssertionError(f"Unexpected POST {url}")
+
+            with (
+                patch.object(pipeline.requests, "post", side_effect=fake_post),
+                patch.object(pipeline.requests, "put", return_value=FakeResponse(200, {"id": "yt999", "status": {}})),
+            ):
+                uploaded = pipeline.youtube_upload_video(cfg, "tok-123", vid_file, {"snippet": {}, "status": {}})
+                self.assertEqual(uploaded["id"], "yt999")
+                self.assertFalse(pipeline.youtube_set_thumbnail("tok-123", "yt999", thumb_file))
+                self.assertTrue(pipeline.youtube_add_to_playlist("tok-123", "PL123", "yt999"))
+
+        redacted = pipeline.redact_for_config(
+            f"err {cfg.youtube_client_secret} {cfg.youtube_refresh_token} {cfg.pexels_key}",
+            cfg,
+        )
+        self.assertNotIn("secret-client-value", redacted)
+        self.assertNotIn("secret-refresh-token", redacted)
+        self.assertNotIn("secret-pexels-key", redacted)
+
+
+class EndToEndMockTests(unittest.TestCase):
+    def test_cmd_dry_run_writes_both_formats(self):
+        with tempfile.TemporaryDirectory(prefix="tubeflow-e2e-dry-") as tmp:
+            cfg = make_config(
+                mode="dry_run",
+                offline=True,
+                no_llm=True,
+                output_dir=Path(tmp),
+                long_post_days=pipeline.WEEKDAY_CODES,
+            )
+            rc = pipeline.cmd_dry_run(cfg)
+            self.assertEqual(rc, 0)
+            plan = json.loads((Path(tmp) / "dry_run_plan.json").read_text(encoding="utf-8"))
+            kinds = {slot["kind"] for slot in plan["slots"]}
+            self.assertEqual(kinds, {"short", "long"})
+
+    def test_cmd_production_uploads_short_and_long(self):
+        with tempfile.TemporaryDirectory(prefix="tubeflow-e2e-prod-") as tmp:
+            tmp_path = Path(tmp)
+            mpt = tmp_path / "mpt"
+            mpt.mkdir()
+            (mpt / "cli.py").write_text("# stub\n", encoding="utf-8")
+            fake_short = tmp_path / "rendered_short.mp4"
+            fake_long = tmp_path / "rendered_long.mp4"
+            fake_thumb = tmp_path / "fake_thumb.jpg"
+            fake_short.write_bytes(b"ftypmp42" + b"0" * 1024)
+            fake_long.write_bytes(b"ftypmp42" + b"0" * 2048)
+            fake_thumb.write_bytes(b"\xff\xd8\xff\xe0" + b"0" * 128)
+
+            cfg = make_config(
+                mode="production",
+                offline=False,
+                no_llm=True,
+                mpt_dir=mpt,
+                output_dir=tmp_path / "out",
+                shorts_max_per_run=1,
+                long_max_per_run=1,
+                long_post_days=pipeline.WEEKDAY_CODES,
+                youtube_shorts_playlist_id="PL_SHORT",
+                youtube_long_playlist_id="PL_LONG",
+                telegram_token="tg-token-secret",
+                telegram_chat="123456",
+            )
+
+            fixed_now = datetime(2026, 12, 7, 9, 0, tzinfo=pipeline.local_tz(3))
+            render_calls: list[str] = []
+            uploaded_kinds: list[str] = []
+
+            def fake_render(_cfg, kind, _script, _theme, **_kwargs):
+                render_calls.append(kind)
+                return fake_short if kind == "short" else fake_long
+
+            def fake_upload(_cfg, _tok, _path, metadata):
+                desc = metadata["snippet"]["description"]
+                uploaded_kinds.append("short" if "#Shorts" in desc else "long")
+                return {"id": f"vid_{len(uploaded_kinds)}"}
+
+            with (
+                patch.object(pipeline, "local_now", return_value=fixed_now),
+                patch.object(pipeline, "youtube_refresh_access_token", return_value="tok"),
+                patch.object(pipeline, "youtube_list_recent_videos", return_value=({"id": "UC1", "title": "Ch"}, [])),
+                patch.object(pipeline, "render_with_mpt", side_effect=fake_render),
+                patch.object(pipeline, "generate_thumbnail", return_value=fake_thumb) as thumb_mock,
+                patch.object(pipeline, "youtube_upload_video", side_effect=fake_upload),
+                patch.object(pipeline, "youtube_set_thumbnail", return_value=True) as set_thumb_mock,
+                patch.object(pipeline, "youtube_add_to_playlist", return_value=True) as pl_mock,
+                patch.object(pipeline, "notify_telegram") as tg_mock,
+            ):
+                rc = pipeline.cmd_production(cfg)
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(set(render_calls), {"short", "long"})
+            self.assertEqual(set(uploaded_kinds), {"short", "long"})
+            thumb_mock.assert_called_once()
+            set_thumb_mock.assert_called_once()
+            self.assertEqual(pl_mock.call_count, 2)
+            tg_mock.assert_called_once()
+            self.assertIn("2/2 uploaded", tg_mock.call_args[0][1])
+
+
+class DotenvThemeAndManageTests(unittest.TestCase):
+    def test_load_dotenv_and_profiles(self):
+        with tempfile.TemporaryDirectory(prefix="tubeflow-dotenv-") as tmp:
+            env_file = Path(tmp) / ".env"
+            env_file.write_text("PLAIN=abc\nEXISTING=from-file\n", encoding="utf-8")
+            with patch.dict(os.environ, {"EXISTING": "from-shell"}, clear=True):
+                pipeline.load_dotenv_file(env_file)
+                self.assertEqual(os.environ.get("PLAIN"), "abc")
+                self.assertEqual(os.environ.get("EXISTING"), "from-shell")
+
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch.object(pipeline, "load_dotenv_file", return_value=None),
+        ):
+            dev_cfg = pipeline.load_config(pipeline.build_parser().parse_args(["--env", "dev"]))
+            prod_cfg = pipeline.load_config(pipeline.build_parser().parse_args(["--env", "prod"]))
+        self.assertTrue(dev_cfg.offline)
+        self.assertEqual(dev_cfg.youtube_privacy, "private")
+        self.assertFalse(prod_cfg.offline)
+        self.assertEqual(prod_cfg.youtube_privacy, "scheduled")
+
+    def test_all_builtin_themes_load(self):
+        for name, fmt in (
+            ("shorts_bold", "short"),
+            ("shorts_gold", "short"),
+            ("shorts_en_classic", "short"),
+            ("long_cinema", "long"),
+            ("long_documentary", "long"),
+            ("long_en_studio", "long"),
+        ):
+            theme = pipeline.load_video_theme(name, expected_format=fmt)
+            self.assertEqual(theme.format, fmt)
+
+    def test_manage_config_and_smoke(self):
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "manage.py"), "config", "--env", "dev"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["app_env"], "dev")
+        self.assertIn("shorts_theme", data)
+        self.assertIn("long_theme", data)
+
+        smoke_args = manage.build_parser().parse_args(["smoke", "--env", "dev"])
+        with (
+            patch.object(manage, "cmd_lint", return_value=0),
+            patch.object(manage, "cmd_test", return_value=0),
+        ):
+            rc = manage.cmd_smoke(smoke_args)
+        self.assertEqual(rc, 0)
+        self.assertTrue((ROOT / "output" / "dry_run_plan.json").is_file())
+
+
+class AuthYouTubeTests(unittest.TestCase):
+    def test_build_auth_url_and_token_exchange(self):
+        url = auth_youtube.build_auth_url("cid-1", "http://127.0.0.1:8766/oauth2callback", "st-1")
+        self.assertIn("access_type=offline", url)
+        self.assertIn("prompt=consent", url)
+        self.assertIn("youtube.upload", url)
+
+        with patch.object(
+            auth_youtube.requests,
+            "post",
+            return_value=FakeResponse(200, {"access_token": "acc-1", "refresh_token": "ref-1"}),
+        ):
+            tokens = auth_youtube.exchange_code_for_tokens("cid-1", "sec-1", "code-1", "http://127.0.0.1:8766/oauth2callback")
+        self.assertEqual(tokens["refresh_token"], "ref-1")
+
+
+class AdminPanelTests(unittest.TestCase):
+    def test_save_env_map_validates_shorts_and_long_and_secrets(self):
+        with tempfile.TemporaryDirectory(prefix="tubeflow-admin-env-") as tmp:
+            env_path = Path(tmp) / ".env"
+            admin_panel.save_env_map(
+                env_path,
+                {
+                    "APP_ENV": "dev",
+                    "ENABLE_SHORTS": "1",
+                    "ENABLE_LONG_VIDEOS": "1",
+                    "SHORTS_POST_TIMES": "19:00,11:00",
+                    "LONG_POST_DAYS": "fri,mon",
+                    "LONG_POST_TIMES": "18:00",
+                    "SHORTS_THEME": "shorts_bold",
+                    "LONG_THEME": "long_cinema",
+                    "YOUTUBE_CLIENT_SECRET": "sec-value-1",
+                },
+            )
+            saved = admin_panel.read_env_map(env_path)
+            self.assertEqual(saved["SHORTS_POST_TIMES"], "11:00,19:00")
+            self.assertEqual(saved["LONG_POST_DAYS"], "mon,fri")
+            self.assertEqual(saved["YOUTUBE_CLIENT_SECRET"], "sec-value-1")
+
+            # Пустое поле секрета не затирает ранее сохранённый ключ.
+            admin_panel.save_env_map(env_path, {"YOUTUBE_CLIENT_SECRET": ""})
+            self.assertEqual(admin_panel.read_env_map(env_path)["YOUTUBE_CLIENT_SECRET"], "sec-value-1")
+
+            # Явный clear_secrets очищает секрет.
+            admin_panel.save_env_map(env_path, {}, clear_secrets=["YOUTUBE_CLIENT_SECRET"])
+            self.assertEqual(admin_panel.read_env_map(env_path)["YOUTUBE_CLIENT_SECRET"], "")
+
+            with self.assertRaises((ValueError, pipeline.ConfigError)):
+                admin_panel.save_env_map(env_path, {"SHORTS_POST_TIMES": "25:99"})
+            with self.assertRaises((ValueError, pipeline.ConfigError)):
+                admin_panel.save_env_map(env_path, {"LONG_POST_DAYS": "funday"})
+            with self.assertRaises((ValueError, pipeline.ConfigError)):
+                admin_panel.save_env_map(env_path, {"SHORTS_THEME": "long_cinema"})
+            with self.assertRaises((ValueError, pipeline.ConfigError)):
+                admin_panel.save_env_map(env_path, {"SHORTS_MIN_SECONDS": "60", "SHORTS_MAX_SECONDS": "30"})
+
+    def test_http_server_endpoints(self):
+        with tempfile.TemporaryDirectory(prefix="tubeflow-admin-http-") as tmp:
+            tmp_dir = Path(tmp)
+            env_path = tmp_dir / ".env"
+            env_path.write_text("APP_ENV=dev\nPEXELS_API_KEY=secret-pexels\n", encoding="utf-8")
+            themes_path = tmp_dir / "themes.json"
+            shutil.copy2(pipeline.THEMES_FILE, themes_path)
+            content_path = tmp_dir / "content.json"
+            shutil.copy2(pipeline.CONTENT_FILE, content_path)
+
+            server = admin_panel.create_server(
+                host="127.0.0.1",
+                port=0,
+                env_path=env_path,
+                themes_path=themes_path,
+                content_path=content_path,
+                quiet=True,
+            )
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base_url = f"http://127.0.0.1:{server.server_port}"
+            try:
+                with urllib.request.urlopen(f"{base_url}/", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    html = resp.read().decode("utf-8")
+                    self.assertIn("TubeFlow Studio", html)
+
+                with urllib.request.urlopen(f"{base_url}/api/state", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    state = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(state["env"]["PEXELS_API_KEY"], "")
+                    self.assertTrue(state["secrets_set"]["PEXELS_API_KEY"])
+                    self.assertIn("shorts_bold", state["themes"])
+                    self.assertIn("long_cinema", state["themes"])
+                    self.assertIn("categories", state)
+                    self.assertIn("weekdays", state)
+
+                # Создание длинной темы
+                t_req = urllib.request.Request(
+                    f"{base_url}/api/themes",
+                    data=json.dumps(
+                        {
+                            "name": "custom_long_test",
+                            "theme": {
+                                "format": "long",
+                                "description": "Тестовый длинный стиль",
+                                "text_fore_color": "#FFFFFF",
+                                "stroke_color": "#000000",
+                                "font_size": 52,
+                                "bgm_type": "none",
+                                "bgm_volume": 0.1,
+                            },
+                        }
+                    ).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(t_req, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertIn("custom_long_test", json.loads(resp.read().decode("utf-8"))["themes"])
+
+                # Сохранение env с новой длинной темой и настройками форматов
+                env_req = urllib.request.Request(
+                    f"{base_url}/api/env",
+                    data=json.dumps(
+                        {
+                            "env": {
+                                "ENABLE_SHORTS": "1",
+                                "ENABLE_LONG_VIDEOS": "1",
+                                "LONG_THEME": "custom_long_test",
+                                "LONG_POST_DAYS": "tue,thu",
+                                "GENERATE_THUMBNAILS": "1",
+                            }
+                        }
+                    ).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(env_req, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    env_res = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(env_res["env"]["LONG_POST_DAYS"], "tue,thu")
+                    self.assertEqual(env_res["env"]["LONG_THEME"], "custom_long_test")
+
+                # Переключение пресета на EN и обратно на RU
+                p_req = urllib.request.Request(
+                    f"{base_url}/api/preset",
+                    data=json.dumps({"preset": "en", "switch_themes": True}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(p_req, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    en_state = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(en_state["content"]["channel"]["language"], "en")
+                    self.assertEqual(en_state["env"]["SHORTS_THEME"], "shorts_en_classic")
+                    self.assertEqual(en_state["env"]["LONG_THEME"], "long_en_studio")
+
+                # Плохой контент должен вернуть 400
+                bad_req = urllib.request.Request(
+                    f"{base_url}/api/content",
+                    data=json.dumps({"channel": {"name": ""}, "shorts": {}, "long_videos": {}}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(bad_req, timeout=5)
+                self.assertEqual(ctx.exception.code, 400)
+                ctx.exception.close()
+            finally:
+                server.shutdown()
+                server.server_close()
+
+
+class WorkflowAndDocsTests(unittest.TestCase):
+    def test_workflows_are_valid_yaml_and_safe(self):
+        for rel in (
+            ".github/workflows/youtube-autopilot.yml",
+            ".github/workflows/tests.yml",
+            ".github/workflows/keepalive.yml",
+        ):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            parsed = yaml.safe_load(text)
+            self.assertIsInstance(parsed, dict, rel)
+
+        tests_yml = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+        self.assertNotIn("YOUTUBE_REFRESH_TOKEN", tests_yml)
+        self.assertIn("contents: read", tests_yml)
+
+    def test_docs_cover_shorts_long_oauth_and_limits(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        setup = (ROOT / "SETUP.md").read_text(encoding="utf-8")
+        self.assertIn("Shorts", readme)
+        self.assertIn("16:9", readme)
+        self.assertIn("private", readme)
+        self.assertIn("auth-youtube", setup)
+        self.assertIn("60 days", setup)
+
+
+if __name__ == "__main__":
+    unittest.main()

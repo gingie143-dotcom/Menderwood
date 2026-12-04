@@ -1,0 +1,2 @@
+# Основные зависимости runtime для TubeFlow Studio (YouTube Autopilot)
+requests>=2.31,<3

@@ -1,0 +1,458 @@
+{
+  "ru": {
+    "channel": {
+      "name": "Починим мир! • Menderwood",
+      "handle": "@menderwood",
+      "language": "ru",
+      "niche": "спокойный 3D-мультсериал STEM и SEL «Починим мир!» (Menderwood) для детей 3–7 лет и родителей про приключения четвёрки героев в Лесной деревне: Спарк, Бруно, Бонни и Оли",
+      "audience": "родители детей 3–7 лет, педагоги и малыши, уставшие от гиперстимулирующих мультиков",
+      "tone": "тёплый, спокойный, без крикливости и резкой смены кадров, с мягким визуальным юмором и поддержкой эмоций ребёнка",
+      "description_footer": "Подписывайтесь на @menderwood — спокойные 3D-истории «Починим мир!» для детей 3–7 лет, карточки эмоций и активити-буки без экранов."
+    },
+    "shorts": {
+      "topics": [
+        "ёжик Спарк и синдром мега-кнопки: как 17 шестерёнок заменила простая ветка-крючок",
+        "бобёр Бруно торопится с молотком раньше чертежа и учится делать глубокий вдох",
+        "панда Бонни и запретная красная кнопка: панда-перекат и хрустящее зелёное яблоко",
+        "совёнок Оли и запотевшие круглые очки: смешная лекция пустому пеньку",
+        "как четвёрка Починим мир починила скрипучие качели шишечным маслом",
+        "укатившееся колесо-жёлудь: идеальный план Оли и быстрый перекат Бонни",
+        "автоматическая кормушка для птенцов из каски Бруно и шнурка Спарк",
+        "мостик через Весёлый ручеёк: как Спарк, Бруно, Бонни и Оли работали одной командой",
+        "дыхание животом бобра: простая игра с Бруно для спокойного уголка дома",
+        "совиные глазки: как найти 3 тихие детали в комнате и успокоить сильные эмоции"
+      ],
+      "hashtags": [
+        "#починиммир",
+        "#menderwood",
+        "#спокойныемультики",
+        "#мультфильмдлядетей",
+        "#развитиедетей",
+        "#stemдлядетей",
+        "#Shorts"
+      ],
+      "tags": [
+        "Починим мир",
+        "Menderwood",
+        "спокойный мультсериал",
+        "мультики для детей 3 7 лет",
+        "эмоциональный интеллект детей",
+        "Shorts"
+      ],
+      "fallback_scripts": [
+        {
+          "title": "Спарк и синдром мега-кнопки в Лесной деревне",
+          "hook": "Устали от слишком шумных и быстрых мультиков для малышей?",
+          "body": "Встречайте ёжика-изобретательницу Спарк из мультсериала «Починим мир!». Чтобы починить крошечный колокольчик, она рисует машину из 17 шестерёнок в блокноте, иголки встают одуванчиком, а латунные очки-авиаторы сползают на нос, пока Спарк не улыбается: «Давай попробуем по-другому!»",
+          "cta": "Сохраните идею для спокойного просмотра и подпишитесь на канал.",
+          "terms": "sunlit forest workshop, wooden toys craft, cute hedgehog nature, cozy family reading"
+        },
+        {
+          "title": "Бруно: сначала прибей — потом читай чертёж!",
+          "hook": "Ребёнок торопится собрать башню и сразу расстраивается",
+          "body": "Точно как бобёр-строитель Бруно в жёлтой каске с шестерёнкой и синем комбинезоне. Он босыми лапами мчится к верстаку, строит короб в 2 раза быстрее всех и сгрызает нужную рейку, пока не делает глубокий вдох животом бобра и не пробует заново.",
+          "cta": "Напишите в комментариях, какая поделка была у вас последней.",
+          "terms": "child building wooden blocks, carpenter workbench wood, calm parent child play, forest creek bridge"
+        },
+        {
+          "title": "Бонни, красная кнопка и панда-перекат",
+          "hook": "Что сделает четырёхлетка, если сказать «не нажимай красную кнопку»?",
+          "body": "Бесстрашная панда Бонни в красной бандане и с золотым компасом на груди нажимает её через 1 секунду. Пружинка выталкивает Бонни в осенние листья, из рюкзака со следом лапки высыпаются шишки, а она невозмутимо ловит зелёное яблоко и смешно хрустит.",
+          "cta": "Отправьте ролик родителям маленького исследователя.",
+          "terms": "autumn forest leaves, green apple snack, child backpack nature, peaceful woodland trail"
+        },
+        {
+          "title": "Оли: запотевшие очки и пушистый совиный шар",
+          "hook": "Добрый детский юмор работает без криков и резких вспышек",
+          "body": "Коричневый совёнок Оли в круглых бронзовых очках на глазах и зелёном вязаном шарфе увлечённо читает лекцию по 12 пунктам, пока стёклышки не запотевают и он не учит пустой пень. От скрипа ветки Оли превращается в пушистый шар, но через мгновение спокойно ставит галочку в блокноте.",
+          "cta": "Сохраните идею спокойного вечера и подпишитесь на нас.",
+          "terms": "owl woodland nature, cozy wooden cabin, child drawing notebook, calm evening light"
+        },
+        {
+          "title": "Скрипучие качели в Лесной деревне",
+          "hook": "Как четвёрка друзей Починим мир починила старые качели",
+          "body": "Спарк чертит огромную мельницу вместо простой смазки, Оли в круглых очках объясняет трение пустому бревну, а Бруно прибивает 4 лишние шестерёнки. После весёлого панда-переката из рюкзака Бонни выкатывается баночка с шишечным маслом, и качели плавно взлетают без скрипа.",
+          "cta": "Напишите в комментариях, кто из четырёх героев вам ближе.",
+          "terms": "wooden swing forest, sunlight treehouse village, woodworking tools wood, kids outdoor play"
+        },
+        {
+          "title": "Укатившееся колесо-жёлудь и перехват Бонни",
+          "hook": "Иногда простой обходной путь работает быстрее сложного расчёта",
+          "body": "От ягодной тележки отвалилось колесо-жёлудь, и пока совёнок Оли в зелёном шарфе чертит 12 стрелок перехвата, колесо спокойно проезжает мимо. Панда Бонни обгоняет его весёлым перекатом в листве и ловит одной лапой, не выпуская зелёного яблока.",
+          "cta": "Сохраните короткую историю и посмотрите другие выпуски.",
+          "terms": "forest dirt path, autumn oak acorns, playful toddler forest, warm afternoon sunlight"
+        }
+      ]
+    },
+    "long_videos": {
+      "topics": [
+        "полная история «Мостик через Весёлый ручеёк» с участием Бонни, Оли, Спарк и Бруно",
+        "как четвёрка Починим мир чинила скрипучие качели и кормушку для птенцов",
+        "знакомство со всеми 4 героями Лесной деревни: их характеры и добрые привычки",
+        "спокойные игры без экранов: дыхание животом бобра и совиные глазки для дома"
+      ],
+      "hashtags": [
+        "#починиммир",
+        "#menderwood",
+        "#спокойныемультики",
+        "#сказкананочь",
+        "#развитиедетей",
+        "#семейныйпросмотр"
+      ],
+      "tags": [
+        "Починим мир",
+        "Menderwood",
+        "Мостик через Весёлый ручеёк",
+        "спокойные сказки для детей",
+        "развитие эмоций у детей",
+        "STEM игры для малышей"
+      ],
+      "fallback_scripts": [
+        {
+          "title": "Мостик через Весёлый ручеёк — история команды «Починим мир!»",
+          "hook": "Утром в Лесной деревне проснулось тёплое солнышко, и панда Бонни покатила деревянную тележку со спелыми зелёными яблоками на полянку. Но у Весёлого ручейка мостик перекосился, и две дощечки уплыли вниз по воде.",
+          "thumbnail_text": "МОСТИК ЧЕРЕЗ РУЧЕЁК",
+          "chapters": [
+            {
+              "title": "Поломка у ручейка и зов Бонни",
+              "narration": "Бонни в яркой красной бандане и с золотым компасом исследователя на груди осторожно потрогала воду босой лапкой и поняла, что тележку с яблоками одной не перетащить. Она глубоко вздохнула и позвала друзей. Первым на ветку прилетел коричневый совёнок Оли в зелёном вязаном шарфе и круглых бронзовых очках на глазах.",
+              "terms": "wooden creek bridge forest, clear woodland stream, morning sunlight trees"
+            },
+            {
+              "title": "Запотевшие очки Оли и простая ветка",
+              "narration": "Оли посмотрел в подзорную трубу и увидел две дощечки у круглого камня, но отвлёкся на синюю стрекозу. От восторга его круглые очки запотели, и он смешно повернул голову на сто восемьдесят градусов к стволу дуба. Бонни мягко протёрла ему стёклышко краем банданы, и Оли сразу заметил под деревом длинную сухую ветку.",
+              "terms": "forest stream rocks, blue dragonfly nature, oak tree branch grass"
+            },
+            {
+              "title": "Мега-чертёж Спарк и поспешность Бруно",
+              "narration": "Ёжик-изобретательница Спарк в оливковом жилете и коричневых ботинках так обрадовалась задаче, что её иголки встали шаром, а очки-авиаторы сползли со лба на нос. Она нарисовала гигантский кран из семнадцати шестерёнок, но потом улыбнулась и перевернула лист: вместо крана хватит палки-крючка. Бобёр Бруно в жёлтой каске с шестерёнкой и синем комбинезоне прибежал босыми лапами и в спешке сломал тонкий прутик.",
+              "terms": "sketchbook pencil wood table, wooden workshop tools, handmade craft wood"
+            },
+            {
+              "title": "Вместе мы можем больше",
+              "narration": "Друзья поддержали Бруно и не стали торопиться. Оли подсказывал с берега, Спарк подцепила дощечки веткой-крючком, Бонни крепко придержала доски, а Бруно аккуратно прибил перекладины и завязал узел. По новому ровному мостику сразу пробежал зайчонок с шишками, а четвёрка весело разделила хрустящие яблоки на полянке.",
+              "terms": "sunny forest meadow, green apples picnic basket, warm woodland teamwork"
+            }
+          ],
+          "cta": "Подпишитесь на канал и напишите в комментариях, кто из четырёх друзей понравился вашему ребёнку больше всех.",
+          "terms": "sunlit woodland village, cozy wooden bridge, calm children storybook"
+        },
+        {
+          "title": "Как четвёрка «Починим мир!» чинила качели и кормушку для птенцов",
+          "hook": "Когда в Лесной деревне что-то скрипит или рассыпается, Спарк, Бруно, Бонни и Оли превращают любую поломку в доброе приключение без суеты и крика. Сегодня разберём две истории, где простое решение победило сложные машины.",
+          "thumbnail_text": "ДОБРЫЕ ИСТОРИИ MENDERWOOD",
+          "chapters": [
+            {
+              "title": "Скрипучие качели и семнадцать шестерёнок",
+              "narration": "На полянке заскрипели деревянные качели. Спарк зажглась идеей, её иголки встали дыбом, и в сером блокноте за десять секунд появилась схема с поршнями и мельницей. Пока Оли в круглых очках увлечённо объяснял трение пустому бревну, Бруно уже приколачивал к качелям четыре лишние шестерёнки, торопясь помочь друзьям как можно быстрее.",
+              "terms": "wooden playground swing, forest workshop bench, carpenter hammer wood"
+            },
+            {
+              "title": "Панда-перекат и капля шишечного масла",
+              "narration": "Бонни прыгнула на тест-драйв и нажала тестовый рычаг. Качели закрутились как пропеллер, Бонни скатилась весёлым панда-перекатом в мягкие листья, а Оли распушился в круглый коричневый шар. Из перевёрнутого рюкзака Бонни со следом лапки выкатилась баночка с шишечным маслом. Бруно смазал петлю одним движением, и качели плавно заскрипели тише шёпота.",
+              "terms": "autumn leaves meadow, pine cones forest floor, peaceful garden swing"
+            },
+            {
+              "title": "Автоматическая кормушка для птенцов",
+              "narration": "На следующий день голодные птенчики ждали семечек у поломанного скворечника. Спарк спроектировала катапульту-раздатчик с пятью воронками, но Бруно в задумчивости сгрыз важную подпорку до размера зубочистки и случайно хлопнул плоским хвостом по рычагу. Семечки взлетели фейерверком вверх, а Оли как раз встрепенулся после секундного совиного сна.",
+              "terms": "wooden birdhouse trees, sunflower seeds birds, sunny backyard garden"
+            },
+            {
+              "title": "Простое решение из двух вещей",
+              "narration": "Друзья оглядели полянку и поняли, что сложная катапульта им совсем не нужна. Они аккуратно соединили перевёрнутую скорлупку, простую верёвочку из иголок Спарк и ровный деревянный жёлоб от Бруно. Один спокойный рывок за шнурок — и для птенцов насыпалась ровная горка семечек без шума и беспорядка.",
+              "terms": "small birds feeding wood, calm sunlight forest, kids nature craft"
+            }
+          ],
+          "cta": "Сохраните выпуск на вечер и расскажите в комментариях, какие самоделки вы строили с детьми дома.",
+          "terms": "cozy woodland cabin, kids wooden crafts, gentle sunlit trees"
+        },
+        {
+          "title": "Знакомство с героями «Починим мир!»: Спарк, Бруно, Бонни и Оли",
+          "hook": "Вместо хаотичных мультиков с ежесекундной сменой кадров мы создали тёплую лесную мастерскую, где недостаток каждого героя — это продолжение его суперсилы. Познакомьтесь со всей четвёркой Лесной деревни по порядку роста.",
+          "thumbnail_text": "ЧЕТЫРЕ ГЕРОЯ ЛЕСНОЙ ДЕРЕВНИ",
+          "chapters": [
+            {
+              "title": "Бруно — самый высокий бобёр-строитель",
+              "narration": "Рост Бруно сто сантиметров. Он носит жёлтую каску с оранжевой восьмизубчатой шестерёнкой, синий джинсовый комбинезон, пояс с инструментами и ходит босиком. Его добрый минус — турбо-энтузиазм: он берёт молоток раньше чертежа, а плоский хвост барабанит от нетерпения. Но один глубокий вдох помогает Бруно направить силу точно в цель.",
+              "terms": "woodworking tools leather belt, wooden workshop sunlight, building blocks play"
+            },
+            {
+              "title": "Бонни — смелая панда-исследовательница",
+              "narration": "Панда Бонни ростом девяносто пять сантиметров обожает приключения, носит красную бандану, золотой компас на груди и рюкзак со следом лапки, полный шишек и зелёных яблок. Её смешная слабость — нулевой тормоз перед красной кнопкой. Зато её бесстрашный тест-драйв открывает короткие пути, до которых никто бы не додумался.",
+              "terms": "red bandana hiking, green apples wooden crate, forest exploration trail"
+            },
+            {
+              "title": "Спарк — ёжик-изобретательница с очками на лбу",
+              "narration": "Рост Спарк восемьдесят пять сантиметров. У неё коричневые иголки с карамельными кончиками, очки-авиаторы на лбу, оливковый жилет и прочные коричневые ботинки. Спарк обожает рисовать трёхэтажные машины из семнадцати рычагов вместо одного винта, но вовремя вспоминает, что простая идея почти всегда надёжнее сложной.",
+              "terms": "spiral notebook pencil sketch, brass goggles vintage, crafting table wood"
+            },
+            {
+              "title": "Оли — наблюдательный совёнок в зелёном шарфе",
+              "narration": "Самый миниатюрный герой ростом семьдесят восемь сантиметров — коричневый совёнок Оли в круглых бронзовых очках на глазах, ярком зелёном вязаном шарфе и с рюкзаком со спальником. Он превращает мелочи в научную лекцию, пока очки не запотеют, но именно его зоркие совиные глаза находят главную деталь в финале.",
+              "terms": "green knitted wool scarf, round eyeglasses desk, quiet forest morning"
+            }
+          ],
+          "cta": "Напишите в комментариях, какой герой из Лесной деревни больше всего напоминает вашего малыша.",
+          "terms": "woodland treehouse village, warm 5200k sunlight, peaceful storybook forest"
+        },
+        {
+          "title": "Спокойный уголок без экранов: игры с героями «Починим мир!»",
+          "hook": "Когда у малыша зашкаливают эмоции после насыщенного дня, одними словами «успокойся» помочь трудно. Покажем три простые игры без экранов от Бруно, Оли и Спарк, которые легко повторить дома за пять минут.",
+          "thumbnail_text": "ИГРЫ ДЛЯ СПОКОЙНОГО УГОЛКА",
+          "chapters": [
+            {
+              "title": "Дыхание животом бобра с Бруно",
+              "narration": "Когда башня из кубиков падает и хочется бросить детали, Бруно в жёлтой каске кладёт лапы на живот и считает до трёх. Вместе с ребёнком положите на живот любимую мягкую игрушку или деревянный кубик: медленный вдох на три счёта поднимает кубик вверх, а плавный выдох мягко опускает его обратно.",
+              "terms": "parent child breathing exercise, wooden blocks floor, calm nursery room"
+            },
+            {
+              "title": "Совиные глазки — тихий поиск с Оли",
+              "narration": "Коричневый совёнок Оли в зелёном шарфе и круглых очках учит замечать спокойные детали вокруг, когда голова перегружена шумом. Предложите малышу сложить ладошки колечками как подзорную трубу и не спеша найти три вещи вокруг: что-то зелёное, что-то мягкое и один тихий звук за окном.",
+              "terms": "child looking through hands, cozy bedroom daylight, quiet playroom wood"
+            },
+            {
+              "title": "Медленная стройка из 5 кубиков",
+              "narration": "Спарк и Бруно напоминают, что строить нужно не быстрее всех, а устойчивее. Выберите пять любых деревянных кубиков и договоритесь ставить каждый следующий кубик так тихо, чтобы не разбудить воображаемых птенцов в лесу. Эта короткая игра на три минуты отлично переключает внимание перед сном.",
+              "terms": "stacking wooden blocks gently, toddler hands wood toys, warm evening lamp"
+            },
+            {
+              "title": "Вечерний ритуал благодарности с Бонни",
+              "narration": "После прогулки панда Бонни достаёт из своего рюкзака вкусное яблоко и называет одну маленькую победу дня. Спросите у ребёнка перед сном, что сегодня получилось починить или кому он помог, даже если это была совсем крошечная мелочь. Тёплое завершение дня даёт чувство опоры и спокойствия.",
+              "terms": "bedtime reading parent child, warm blanket storybook, evening lamp cozy"
+            }
+          ],
+          "cta": "Сохраните это видео в закладки для спокойного вечера и подпишитесь на канал @menderwood.",
+          "terms": "calm family home evening, wooden kids toys, peaceful bedtime routine"
+        }
+      ]
+    }
+  },
+  "en": {
+    "channel": {
+      "name": "Menderwood",
+      "handle": "@menderwood",
+      "language": "en",
+      "niche": "calm, low-stimulation 3D animated STEM & SEL stories for ages 3-7 and parents featuring Spark, Bruno, Bonnie, and Ollie in Menderwood Workshop",
+      "audience": "parents, preschool teachers, and kids ages 3-7 seeking gentle screen time",
+      "tone": "warm, calm, PBS Kids and Tumble Leaf pacing, gentle visual humor, zero sensory overload",
+      "description_footer": "Follow @menderwood for calm 3D woodland STEM & SEL stories, printable emotion cards, and screen-free activity books."
+    },
+    "shorts": {
+      "topics": [
+        "Spark the hedgehog inventor and the Mega-Button Syndrome",
+        "Bruno the beaver builder: hammer first, read blueprint later",
+        "Bonnie the panda explorer and the forbidden red button panda roll",
+        "Ollie the brown owl observer: fogged-up glasses and owl puff-ball",
+        "how the Menderwood crew fixed a squeaky wooden swing with pine oil",
+        "the runaway acorn wheel: Ollie's 12-step plan versus Bonnie's roll",
+        "the automatic baby-bird feeder built with Bruno's hat and Spark's string",
+        "Beaver Belly Breaths: a 3-count calm-down trick for frustrated builders",
+        "Owl Eyes I-Spy: spotting 3 quiet details in the room before bedtime",
+        "fixing the broken creek bridge through calm teamwork in Menderwood"
+      ],
+      "hashtags": [
+        "#menderwood",
+        "#lowstimulation",
+        "#calmkids",
+        "#toddlerstem",
+        "#gentleparenting",
+        "#screenfreekids",
+        "#Shorts"
+      ],
+      "tags": [
+        "Menderwood",
+        "low stimulation kids show",
+        "calm toddler stories",
+        "preschool STEM",
+        "kids emotional regulation",
+        "Shorts"
+      ],
+      "fallback_scripts": [
+        {
+          "title": "Spark and the Mega-Button Syndrome in Menderwood",
+          "hook": "Tired of hyperactive kids shows that leave your toddler wired?",
+          "body": "Meet Spark the hedgehog inventor from Menderwood, wearing brass aviator goggles on her forehead, an olive vest, and brown lace-up boots. She always starts with a 17-gear mega-machine in her notebook until her quills puff up and she laughs: \"Okay, let us try a simpler way!\"",
+          "cta": "Save this for calm screen time and follow Menderwood.",
+          "terms": "sunlit woodland workshop, wooden toys craft, cozy family reading, child sketching notebook"
+        },
+        {
+          "title": "Bruno: Hammer First, Read Blueprint Later",
+          "hook": "Does your little builder rush straight in and get frustrated?",
+          "body": "That is Bruno, our tallest barefoot beaver in a yellow gear hard hat and royal-blue overalls. He builds at 100 mph, absentmindedly chews the exact piece he needed, and slaps his flat tail until 1 deep Beaver Belly Breath helps him reset and try again.",
+          "cta": "Comment what your kid loves building right now.",
+          "terms": "child stacking wooden blocks, woodworking bench forest, parent child calm play, wooden toys"
+        },
+        {
+          "title": "Bonnie and the Forbidden Red Button Panda Roll",
+          "hook": "POV: You tell a 4-year-old do not press that red button",
+          "body": "Meet Bonnie, our goggle-free panda explorer with a bright red neck bandana and a gold chest compass. Her curiosity moves faster than her brakes, launching her into a 1-second tactical panda roll through autumn leaves while still catching her crunchy green apple.",
+          "cta": "Tag a parent raising a fearless little Bonnie today.",
+          "terms": "autumn leaves forest path, crisp green apple, child backpack adventure, peaceful woodland"
+        },
+        {
+          "title": "Ollie: Fogged-Up Round Glasses and Owl Puff-Ball",
+          "hook": "Gentle 3D humor works without flashing lights or screaming voices",
+          "body": "Walnut-brown owl Ollie wears round bronze eyeglasses right over his eyes and a bright green knitted scarf. He loves lecturing an empty tree stump until his glasses fog white, turns 180 degrees at a creak, and pops into an emergency fluff-ball instead of panicking.",
+          "cta": "Save Ollie's calm humor and subscribe for more stories.",
+          "terms": "brown owl woodland nature, cozy green knit scarf, child reading quietly, morning forest sun"
+        },
+        {
+          "title": "The Squeaky Swing in Menderwood Workshop",
+          "hook": "Watch our four woodland friends solve a squeaky swing calmly",
+          "body": "Spark sketches a huge windmill instead of 1 drop of oil, Ollie lectures a log while his glasses steam up, and Bruno hammers 4 extra gears too fast. One tumble from Bonnie's paw-print backpack spills pine-cone oil, and the swing glides in peaceful silence.",
+          "cta": "Follow Menderwood to meet all four friends this week.",
+          "terms": "wooden swing forest trees, sunlit garden play, woodworking tools bench, calm kids outdoor"
+        },
+        {
+          "title": "The Runaway Acorn Wheel Rescue",
+          "hook": "Sometimes a playful shortcut beats a twelve-step rescue chart",
+          "body": "When a giant acorn wheel rolls off the berry cart, brown owl Ollie draws a 12-arrow map while the wheel drifts right past his feet. Panda Bonnie tumbles down the hill in 1 quick roll, blocks the wheel with her paw, and takes a happy apple bite.",
+          "cta": "Save this calm story for bedtime with your kids.",
+          "terms": "forest dirt trail sunlight, acorns autumn grass, toddler running nature, cozy treehouse woods"
+        }
+      ]
+    },
+    "long_videos": {
+      "topics": [
+        "The Bridge Over Laughing Creek: full Menderwood pilot story",
+        "how Spark, Bruno, Bonnie, and Ollie fixed the squeaky swing and bird feeder",
+        "meet the four Menderwood friends: calm strengths and funny flaws",
+        "screen-free calm-down corner games: Beaver Belly Breaths and Owl Eyes I-Spy"
+      ],
+      "hashtags": [
+        "#menderwood",
+        "#lowstimulation",
+        "#calmkids",
+        "#bedtimestories",
+        "#gentleparenting",
+        "#toddlerstem"
+      ],
+      "tags": [
+        "Menderwood",
+        "Bridge Over Laughing Creek",
+        "low stimulation children story",
+        "calm bedtime video",
+        "preschool SEL",
+        "kids STEM stories"
+      ],
+      "fallback_scripts": [
+        {
+          "title": "The Bridge Over Laughing Creek — A Calm Menderwood Story",
+          "hook": "One bright morning in Menderwood Village, young panda Bonnie rolled her wooden wagon filled with crisp green apples toward Sunny Meadow. Right at Laughing Creek, she stopped because two wooden bridge planks had floated downstream.",
+          "thumbnail_text": "BRIDGE OVER LAUGHING CREEK",
+          "chapters": [
+            {
+              "title": "Morning Trouble at Laughing Creek",
+              "narration": "Wearing her bright red bandana and round gold chest compass, goggle-free panda Bonnie dipped one bare paw tip near the cool creek water and realized she could not pull the heavy apple wagon alone. She took one calm breath and called her friends for help. First to arrive was little walnut-brown owl Ollie in his green knitted scarf and round bronze eyeglasses.",
+              "terms": "wooden creek bridge forest, sparkling forest stream, morning sunlight meadow"
+            },
+            {
+              "title": "Ollie's Foggy Glasses and the Oak Branch",
+              "narration": "Ollie raised his brass spyglass and spotted both missing planks caught against a round creek stone, until a bright blue dragonfly stole his focus. His round glasses fogged completely white as he rotated his head 180 degrees to lecture a tree trunk. Bonnie gently wiped his lenses with her bandana, and Ollie happily pointed toward a sturdy hooked oak branch.",
+              "terms": "blue dragonfly creek rocks, moss tree branch woods, sunlight forest floor"
+            },
+            {
+              "title": "Spark's Seventeen Gears and Bruno's Rush",
+              "narration": "Hedgehog inventor Spark rushed up in her olive pocketed vest and chunky brown boots. Her spiky quills puffed like a dandelion and her brass aviator goggles slipped onto her nose as she sketched a 17-gear mega-crane. Smiling, she flipped the page to draw a simple hooked stick instead. Tallest beaver Bruno arrived barefoot in his yellow gear hard hat and snapped a thin twig in his hurry.",
+              "terms": "spiral sketchbook pencil desk, woodworking bench tools, handmade oak craft"
+            },
+            {
+              "title": "Together We Can Fix Anything",
+              "narration": "Nobody scolded Bruno for rushing ahead. Ollie guided gently from the bank, Spark hooked both planks safely out of the creek, Bonnie held the wood steady, and Bruno hammered each board tight with pride. Soon a little bunny hopped across the sturdy bridge, and all four Menderwood friends shared crunchy green apples on the sunny grass.",
+              "terms": "sunny woodland meadow, green apples wooden basket, peaceful forest picnic"
+            }
+          ],
+          "cta": "Subscribe to Menderwood and comment which of our four woodland friends reminds you most of your little builder.",
+          "terms": "sunlit forest village, cozy wooden bridge, gentle storybook woodland"
+        },
+        {
+          "title": "Squeaky Swings & Acorn Wheels: Simple Solutions in Menderwood",
+          "hook": "In Menderwood Workshop, every tiny breakdown turns into a gentle comedy without flashing lights or loud jump cuts. Join Spark, Bruno, Bonnie, and Ollie as they discover why simple answers almost always beat oversized gadgets.",
+          "thumbnail_text": "SIMPLE SOLUTIONS IN MENDERWOOD",
+          "chapters": [
+            {
+              "title": "The Squeaky Swing and Seventeen Levers",
+              "narration": "When the village wooden swing starts squeaking, Spark gets a spark of inspiration: her quills pop upright and she draws a giant windmill pulley system across three notebook pages. Meanwhile, brown owl Ollie in his round glasses explains friction to an empty log while barefoot beaver Bruno enthusiastically nails four extra wooden gears onto the swing post.",
+              "terms": "wooden garden swing trees, forest carpentry bench, cozy woodland workshop"
+            },
+            {
+              "title": "Bonnie's Panda Roll and Pine-Cone Oil",
+              "narration": "Fearless panda Bonnie hops on for an immediate test drive and pokes the starter lever. The swing spins gently like a carousel, tumbling Bonnie into a soft pile of autumn leaves while Ollie puffs into a round brown feather ball. Out of Bonnie's paw-print backpack rolls a small jar of pine-cone oil, and one quiet dab from Bruno silences the squeak forever.",
+              "terms": "autumn leaves forest floor, pine cones nature trail, peaceful backyard swing"
+            },
+            {
+              "title": "The Automatic Baby-Bird Feeder",
+              "narration": "The next morning, hungry baby birds wait by a tilted birdhouse. Spark designs a five-funnel seed catapult, only for Bruno to absentmindedly chew the main wooden prop down to toothpick size and accidentally slap the lever with his flat tail. Sunflower seeds rain softly onto the meadow as Ollie wakes up from a one-second owl power nap.",
+              "terms": "wooden birdhouse forest, sunflower seeds birds, sunny garden morning"
+            },
+            {
+              "title": "How Two Simple Pieces Saved Breakfast",
+              "narration": "Looking at the mess, the crew notices that Spark's loose backpack string and one clean wooden chute work smoothly without any catapults at all. One gentle tug fills the feeder evenly for the baby birds, proving that calm teamwork and simple ideas always win in Menderwood.",
+              "terms": "songbirds feeding wood, calm morning woodland, kids nature wooden crafts"
+            }
+          ],
+          "cta": "Save this quiet episode for afternoon rest time and follow Menderwood for weekly gentle stories.",
+          "terms": "cozy woodland cabin, wooden kids crafts, warm golden forest light"
+        },
+        {
+          "title": "Meet the Four Friends of Menderwood: Bruno, Bonnie, Spark & Ollie",
+          "hook": "Instead of fast-paced noise, Menderwood pairs gentle 5200K woodland storytelling with four relatable characters whose funny flaws are actually their strengths in disguise. Meet the whole workshop crew from tallest to shortest.",
+          "thumbnail_text": "MEET THE MENDERWOOD CREW",
+          "chapters": [
+            {
+              "title": "Bruno: Tallest Beaver Builder at 100 cm",
+              "narration": "Bruno is our tallest friend in his yellow hard hat with an orange 8-tooth gear emblem, royal-blue overalls, leather tool belt, flat cross-hatched tail, and bare padded beaver feet. His rush to help leads to crooked boards and chewed pencils, yet one Beaver Belly Breath turns his endless energy into dependable strength.",
+              "terms": "wooden builder tools belt, cozy carpenter table, stacking wood blocks"
+            },
+            {
+              "title": "Bonnie: Fearless Panda Explorer at 95 cm",
+              "narration": "Bonnie has a clean round white panda forehead and round black ears, a bright red neck bandana, a round gold compass on her chest, and a paw-print backpack packed with snacks. She struggles to resist red buttons, yet her brave panda rolls often uncover creative shortcuts nobody else noticed.",
+              "terms": "green apples wooden crate, forest trail backpack, red bandana outdoor"
+            },
+            {
+              "title": "Spark: Hedgehog Inventor at 85 cm",
+              "narration": "Spark wears brass aviator goggles pushed up on her forehead, an olive-green utility vest over a cream shirt, tan shorts, and chunky brown lace-up boots. Her Mega-Button Syndrome inspires wild seventeen-gear contraptions, but she always smiles, adjusts her goggles, and finds the simpler path.",
+              "terms": "sketchbook pencil wood desk, brass vintage goggles, sunlit craft table"
+            },
+            {
+              "title": "Ollie: Thoughtful Brown Owl at 78 cm",
+              "narration": "Our smallest friend Ollie has warm walnut-brown feathers, large round dark-bronze eyeglasses over his eyes, a bright grass-green knitted scarf, and a clean brown leather vest with a rolled bedroll backpack. Even when his glasses fog up mid-lecture, his sharp owl eyes spot the tiny clue that saves the day.",
+              "terms": "green knitted scarf wood, round eyeglasses book, quiet forest tree"
+            }
+          ],
+          "cta": "Tell us in the comments which Menderwood hero is your child's favorite.",
+          "terms": "woodland treehouse village, warm morning sunlight forest, storybook nature"
+        },
+        {
+          "title": "Screen-Free Calm-Down Games Inspired by Menderwood",
+          "hook": "When big toddler feelings hit before dinner or bedtime, telling a child to just calm down rarely helps. Try three playful, screen-free regulation games inspired directly by Bruno, Ollie, Spark, and Bonnie.",
+          "thumbnail_text": "CALM-DOWN CORNER GAMES",
+          "chapters": [
+            {
+              "title": "Bruno's Beaver Belly Breaths",
+              "narration": "When a block tower tumbles, invite your child to lie down or sit tall like Bruno and place one wooden block or plush toy gently on their belly. Breathe in slowly for three counts to float the block upward, then breathe out softly for three counts so the toy settles back down like a calm forest river.",
+              "terms": "parent child breathing game, wooden blocks nursery, peaceful home floor"
+            },
+            {
+              "title": "Ollie's Owl Eyes I-Spy Grounding",
+              "narration": "Just like brown owl Ollie spotting quiet clues in the woods, kids can curl both hands into gentle binoculars around their eyes. Ask them to name three calm things right where they sit: one green object, one soft texture, and one quiet background sound outside the window.",
+              "terms": "child hands binoculars play, quiet sunny room, peaceful window nature"
+            },
+            {
+              "title": "Five-Block Slow Stack With Spark",
+              "narration": "Spark reminds young builders that steady hands beat fast machines. Challenge your toddler to stack five wooden blocks as silently as possible so they do not startle sleepy woodland birds. Taking ten seconds per block trains patience and body awareness without any screens.",
+              "terms": "toddler stacking wood blocks, calm desk lamp light, wooden toys kids"
+            },
+            {
+              "title": "Bonnie's Bedtime Snack Gratitude",
+              "narration": "After cleaning up the workshop, Bonnie shares one crunchy green apple and names a bright moment from the afternoon. Before lights out, ask your child to share one thing they tried fixing or one friend they helped today, closing the evening with warmth and connection.",
+              "terms": "bedtime story parent child, warm bedroom lamp, peaceful evening family"
+            }
+          ],
+          "cta": "Save these calm-down corner tools for tonight and subscribe to Menderwood for more gentle family ideas.",
+          "terms": "calm family home evening, wooden kids toys, cozy bedtime routine"
+        }
+      ]
+    }
+  }
+}

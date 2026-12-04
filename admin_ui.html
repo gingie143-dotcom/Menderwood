@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TubeFlow Studio — Панель управления YouTube (Shorts + Длинные видео)</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #141c2d;
+      --surface-2: #1c263b;
+      --surface-3: #26334d;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --accent-text: #ffffff;
+      --short: #3b82f6;
+      --short-bg: rgba(59, 130, 246, 0.14);
+      --long: #a855f7;
+      --long-bg: rgba(168, 85, 247, 0.14);
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.12);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.12);
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #eef2f6;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #dc2626;
+      --accent-hover: #b91c1c;
+      --accent-text: #ffffff;
+      --short: #2563eb;
+      --short-bg: rgba(37, 99, 235, 0.1);
+      --long: #7e22ce;
+      --long-bg: rgba(126, 34, 206, 0.1);
+      --ok: #16a34a;
+      --ok-bg: rgba(22, 163, 74, 0.1);
+      --warn: #b45309;
+      --warn-bg: rgba(217, 119, 6, 0.1);
+      --err: #dc2626;
+      --err-bg: rgba(220, 38, 38, 0.1);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 22px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .brand h1 { margin: 0; font-size: 22px; }
+    .brand p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .pill.ok { color: var(--ok); background: var(--ok-bg); border-color: rgba(34, 197, 94, 0.35); }
+    .pill.warn { color: var(--warn); background: var(--warn-bg); border-color: rgba(245, 158, 11, 0.35); }
+    .pill.short { color: var(--short); background: var(--short-bg); border-color: rgba(59, 130, 246, 0.35); }
+    .pill.long { color: var(--long); background: var(--long-bg); border-color: rgba(168, 85, 247, 0.35); }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn, .subtab-btn {
+      padding: 10px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active, .subtab-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .panel, .subpanel { display: none; }
+    .panel.active, .subpanel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .card h2 { margin: 0 0 10px; font-size: 18px; }
+    .card h3 { margin: 0 0 8px; font-size: 15.5px; }
+
+    .lead { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+
+    .info-box {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border-left: 4px solid var(--accent);
+      margin-bottom: 18px;
+      font-size: 13.5px;
+    }
+
+    .info-box ul { margin: 6px 0 0; padding-left: 20px; }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .flow-step {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .flow-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .flow-step strong { display: block; margin-bottom: 4px; font-size: 14px; }
+    .flow-step span { font-size: 12.5px; color: var(--muted); display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .checklist-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .checklist-item small { display: block; color: var(--muted); font-size: 12px; }
+
+    .format-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .format-card.short-accent { border-top: 4px solid var(--short); }
+    .format-card.long-accent { border-top: 4px solid var(--long); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .day-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .day-chip {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .day-chip.active {
+      background: var(--long);
+      border-color: var(--long);
+      color: #ffffff;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .field-hint {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    textarea { resize: vertical; line-height: 1.45; }
+    input[type="range"] { width: 100%; }
+
+    .color-row { display: flex; gap: 8px; align-items: center; }
+    .color-row input[type="color"] {
+      width: 46px;
+      height: 40px;
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+
+    .secret-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .secret-clear {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn.small { padding: 6px 11px; font-size: 12.5px; }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    .btn.primary:hover { background: var(--accent-hover); }
+
+    .btn.danger {
+      color: var(--err);
+      border-color: rgba(239, 68, 68, 0.4);
+      background: var(--err-bg);
+    }
+
+    .theme-layout {
+      display: grid;
+      grid-template-columns: minmax(340px, 1.35fr) minmax(300px, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .theme-layout { grid-template-columns: 1fr; }
+    }
+
+    .style-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .style-card {
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+    }
+    .style-card.selected { border-color: var(--accent); background: var(--surface-3); }
+
+    .style-swatch {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 12px;
+      margin-bottom: 6px;
+      background: #0f172a;
+    }
+
+    .preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-2);
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    /* 9:16 Shorts превью */
+    .phone-frame {
+      position: relative;
+      width: 270px;
+      height: 480px;
+      border-radius: 22px;
+      border: 3px solid var(--border);
+      overflow: hidden;
+      background: radial-gradient(circle at 30% 25%, #334155 0%, #1e293b 48%, #090d16 100%);
+      box-shadow: var(--shadow);
+      user-select: none;
+    }
+
+    .safe-zone-top {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.65);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .yt-shorts-right {
+      position: absolute;
+      right: 10px;
+      bottom: 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .yt-shorts-bottom {
+      position: absolute;
+      left: 12px;
+      right: 52px;
+      bottom: 14px;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 11px;
+    }
+
+    /* 16:9 Длинное превью */
+    .wide-frame-wrap { width: 100%; max-width: 390px; }
+    .wide-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      overflow: hidden;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 60%, #020617 100%);
+      box-shadow: var(--shadow);
+      user-select: none;
+    }
+
+    .yt-player-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 16px 10px 7px;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+      color: #fff;
+      font-size: 11px;
+    }
+    .yt-progress {
+      height: 3px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 3px;
+      margin-bottom: 5px;
+      overflow: hidden;
+    }
+    .yt-progress-fill { width: 38%; height: 100%; background: #ef4444; }
+    .yt-meta-below {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .preview-subtitle-box {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      transform: translateY(-50%);
+      text-align: center;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      line-height: 1.15;
+      pointer-events: none;
+    }
+
+    .script-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .script-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .chapter-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .plan-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .plan-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .plan-title { font-size: 15.5px; font-weight: 700; }
+    .plan-body { font-size: 13.5px; }
+    .plan-cta { font-size: 13px; color: var(--accent); font-weight: 600; }
+    .plan-terms {
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    details {
+      margin-top: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
+
+    pre.console {
+      margin: 10px 0 0;
+      padding: 14px;
+      border-radius: 8px;
+      background: #090d16;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12.5px;
+      max-height: 320px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 13px 18px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 100;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .toast.ok { border-color: var(--ok); color: var(--ok); }
+    .toast.err { border-color: var(--err); color: var(--err); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>TubeFlow Studio — Автопилот YouTube</h1>
+        <p>Единая панель для Shorts (9:16) и длинных видео (16:9): расписание, сценарии, стили, обложки и OAuth2</p>
+      </div>
+      <div class="header-actions">
+        <span class="pill" id="activeEnvPill">Среда: —</span>
+        <span class="pill short" id="activeShortsPill">Shorts: —</span>
+        <span class="pill long" id="activeLongPill">Длинные: —</span>
+        <span class="pill" id="activeLangPill">Язык: —</span>
+        <span class="pill" id="activePrivacyPill">Доступ: —</span>
+        <button class="btn small" id="uiThemeBtn" type="button">Тема окна: Тёмная</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="start" type="button">Обзор</button>
+      <button class="tab-btn" data-tab="formats" type="button">1. Shorts и Длинные (Настройки)</button>
+      <button class="tab-btn" data-tab="content" type="button">2. Контент и сценарии</button>
+      <button class="tab-btn" data-tab="style" type="button">3. Стили видео (9:16 и 16:9)</button>
+      <button class="tab-btn" data-tab="settings" type="button">4. Ключи API и GitHub</button>
+      <button class="tab-btn" data-tab="run" type="button">5. Пробный запуск и план</button>
+    </div>
+
+    <!-- ВКЛАДКА 0: ОБЗОР -->
+    <section class="panel active" id="tab-start">
+      <div class="card">
+        <h2>Как работает YouTube-автопилот для двух форматов</h2>
+        <p class="lead">Программа раздельно управляет ежедневными короткими <strong>Shorts (9:16)</strong> и более редкими <strong>длинными видео (16:9)</strong>, автоматически собирает ролики и загружает их на YouTube через официальный Data API v3.</p>
+        <div class="flow-grid">
+          <div class="flow-step">
+            <span class="flow-num">1</span>
+            <strong>Умное расписание</strong>
+            <span id="overviewScheduleInfo">Shorts выходят ежедневно по часам; длинные видео — только в выбранные дни недели.</span>
+          </div>
+          <div class="flow-step">
+            <span class="flow-num">2</span>
+            <strong>Сценарии RU / EN</strong>
+            <span>DeepSeek пишет новые Shorts и структурированные длинные выпуски с главами (или берутся запасные).</span>
+          </div>
+          <div class="flow-step">
+            <span class="flow-num">3</span>
+            <strong>Рендер 9:16 и 16:9</strong>
+            <span>MoneyPrinterTurbo монтирует вертикальные Shorts и горизонтальные 16:9 видео с субтитрами и голосом.</span>
+          </div>
+          <div class="flow-step">
+            <span class="flow-num">4</span>
+            <strong>Таймкоды и обложки</strong>
+            <span>Для длинных видео считаются таймкоды 00:00 для описания и генерируется JPEG-обложка 1280×720.</span>
+          </div>
+          <div class="flow-step">
+            <span class="flow-num">5</span>
+            <strong>Прямая загрузка в YouTube</strong>
+            <span>Отправка через OAuth2 (без сторонних посредников), отложенный старт по времени и плейлисты.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3" id="overviewCounters" style="margin-bottom: 20px;"></div>
+
+      <div class="card">
+        <h2>Чек-лист готовности</h2>
+        <p class="lead">Текущий статус настройки локального <code>.env</code> для безопасного теста и боевой публикации.</p>
+        <div class="grid-2" id="readinessGrid"></div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="switchTab('formats')" type="button">1. Настроить Shorts и Длинные →</button>
+          <button class="btn" onclick="switchTab('content')" type="button">2. Редактировать сценарии →</button>
+          <button class="btn" onclick="switchTab('run')" type="button">5. Собрать пробный план →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 1: SHORTS И ДЛИННЫЕ НАСТРОЙКИ -->
+    <section class="panel" id="tab-formats">
+      <div class="grid-2" style="margin-bottom: 20px;">
+        <!-- Карточка Shorts -->
+        <div class="format-card short-accent">
+          <h2>📱 YouTube Shorts (9:16, 1080×1920)</h2>
+          <p class="lead">Быстрые вертикальные ролики для ежедневного привлечения зрителей.</p>
+
+          <label class="toggle-row">
+            <span><strong>Включить публикацию Shorts</strong><br /><small class="field-hint">ENABLE_SHORTS</small></span>
+            <input type="checkbox" id="env_ENABLE_SHORTS" />
+          </label>
+
+          <div class="grid-2">
+            <label class="field">
+              Максимум Shorts за запуск (1–6)
+              <input id="env_SHORTS_MAX_PER_RUN" type="number" min="1" max="6" />
+            </label>
+            <label class="field">
+              Активный стиль Shorts
+              <select id="env_SHORTS_THEME"></select>
+            </label>
+            <label class="field" style="grid-column: 1 / -1;">
+              Слоты публикации (ЧЧ:ММ через запятую)
+              <input id="env_SHORTS_POST_TIMES" type="text" placeholder="11:00,15:00,19:00" />
+            </label>
+            <label class="field">
+              Мин. длительность (сек)
+              <input id="env_SHORTS_MIN_SECONDS" type="number" min="8" max="175" />
+            </label>
+            <label class="field">
+              Макс. длительность (сек)
+              <input id="env_SHORTS_MAX_SECONDS" type="number" min="15" max="180" />
+            </label>
+            <label class="field" style="grid-column: 1 / -1;">
+              ID плейлиста для Shorts (опционально)
+              <input id="env_YOUTUBE_SHORTS_PLAYLIST_ID" type="text" placeholder="PLxxxxxxxxxxxx" />
+            </label>
+          </div>
+
+          <label class="toggle-row" style="margin-top: 14px; margin-bottom: 0;">
+            <span><strong>Добавлять #Shorts в описание</strong><br /><small class="field-hint">Помогает YouTube сразу распознать Shorts</small></span>
+            <input type="checkbox" id="env_YOUTUBE_ADD_SHORTS_TAG" />
+          </label>
+        </div>
+
+        <!-- Карточка Длинных видео -->
+        <div class="format-card long-accent">
+          <h2>🎬 Длинные видео (16:9, 1920×1080)</h2>
+          <p class="lead">Полноформатные ролики с главами, таймкодами 00:00 и обложкой.</p>
+
+          <label class="toggle-row">
+            <span><strong>Включить публикацию длинных видео</strong><br /><small class="field-hint">ENABLE_LONG_VIDEOS</small></span>
+            <input type="checkbox" id="env_ENABLE_LONG_VIDEOS" />
+          </label>
+
+          <div style="margin-bottom: 14px;">
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">Дни недели для публикации длинных видео</div>
+            <div class="day-chips" id="longDaysChips"></div>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              Максимум длинных за запуск (1–3)
+              <input id="env_LONG_MAX_PER_RUN" type="number" min="1" max="3" />
+            </label>
+            <label class="field">
+              Активный стиль длинных видео
+              <select id="env_LONG_THEME"></select>
+            </label>
+            <label class="field">
+              Время публикации (ЧЧ:ММ)
+              <input id="env_LONG_POST_TIMES" type="text" placeholder="18:00" />
+            </label>
+            <label class="field">
+              Целевая длина для ИИ (минут, 2–15)
+              <input id="env_LONG_TARGET_MINUTES" type="number" min="2" max="15" />
+            </label>
+            <label class="field">
+              Мин. длительность (сек)
+              <input id="env_LONG_MIN_SECONDS" type="number" min="65" max="1700" />
+            </label>
+            <label class="field">
+              Макс. длительность (сек)
+              <input id="env_LONG_MAX_SECONDS" type="number" min="120" max="3600" />
+            </label>
+            <label class="field" style="grid-column: 1 / -1;">
+              ID плейлиста для длинных видео (опционально)
+              <input id="env_YOUTUBE_LONG_PLAYLIST_ID" type="text" placeholder="PLyyyyyyyyyyyy" />
+            </label>
+          </div>
+
+          <label class="toggle-row" style="margin-top: 14px; margin-bottom: 0;">
+            <span><strong>Автоматически создавать обложку 1280×720</strong><br /><small class="field-hint">JPEG-кадр из видео + крупный заголовок (ffmpeg)</small></span>
+            <input type="checkbox" id="env_GENERATE_THUMBNAILS" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Общие параметры YouTube -->
+      <div class="card">
+        <h2>Общие параметры публикации на YouTube</h2>
+        <div class="grid-3">
+          <label class="field">
+            Режим доступа при загрузке
+            <select id="env_YOUTUBE_PRIVACY">
+              <option value="scheduled">scheduled — отложенная по расписанию (private + publishAt)</option>
+              <option value="private">private — только для вас (черновик)</option>
+              <option value="unlisted">unlisted — доступ по ссылке</option>
+              <option value="public">public — сразу в открытый доступ</option>
+            </select>
+          </label>
+          <label class="field">
+            Категория YouTube
+            <select id="env_YOUTUBE_CATEGORY_ID"></select>
+          </label>
+          <label class="field">
+            Часовой пояс (UTC +/- часов)
+            <input id="env_TIMEZONE_OFFSET_HOURS" type="number" min="-12" max="14" />
+            <span class="field-hint">Например: 3 для Москвы/Стамбула</span>
+          </label>
+          <label class="field">
+            Лимит загрузок в сутки (1–50)
+            <input id="env_YOUTUBE_DAILY_UPLOAD_CAP" type="number" min="1" max="50" />
+            <span class="field-hint">Защита суточной квоты YouTube API</span>
+          </label>
+          <label class="toggle-row" style="margin-bottom: 0;">
+            <span><strong>Уведомлять подписчиков</strong><br /><small class="field-hint">notifySubscribers</small></span>
+            <input type="checkbox" id="env_YOUTUBE_NOTIFY_SUBSCRIBERS" />
+          </label>
+          <label class="toggle-row" style="margin-bottom: 0;">
+            <span><strong>Контент для детей</strong><br /><small class="field-hint">selfDeclaredMadeForKids</small></span>
+            <input type="checkbox" id="env_YOUTUBE_MADE_FOR_KIDS" />
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="saveFormatsBtn" type="button">Сохранить настройки Shorts и Длинных (.env)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 2: КОНТЕНТ И СЦЕНАРИИ -->
+    <section class="panel" id="tab-content">
+      <div class="card">
+        <h2>Паспорт канала и язык генерации</h2>
+        <p class="lead">Определите нишу и язык канала — эти параметры передаются ИИ (DeepSeek) как для Shorts, так и для длинных выпусков.</p>
+
+        <div class="grid-3" style="margin-bottom: 14px;">
+          <label class="field">
+            Название канала
+            <input id="ch_name" type="text" />
+          </label>
+          <label class="field">
+            Хэндл канала (@...)
+            <input id="ch_handle" type="text" />
+          </label>
+          <label class="field">
+            Язык роликов и озвучки
+            <select id="ch_language">
+              <option value="ru">Русский (ru)</option>
+              <option value="en">English (en)</option>
+            </select>
+          </label>
+          <label class="field" style="grid-column: 1 / -1;">
+            Тематика и ниша канала
+            <input id="ch_niche" type="text" />
+          </label>
+          <label class="field">
+            Целевая аудитория
+            <input id="ch_audience" type="text" />
+          </label>
+          <label class="field">
+            Тон и подача
+            <input id="ch_tone" type="text" />
+          </label>
+          <label class="field" style="grid-column: 1 / -1;">
+            Постоянный футер в описании видео на YouTube
+            <textarea id="ch_footer" rows="2"></textarea>
+          </label>
+        </div>
+
+        <div class="btn-row" style="margin-top: 6px;">
+          <button class="btn small" id="presetRuBtn" type="button">Загрузить стартовый пакет: Русский (RU)</button>
+          <button class="btn small" id="presetEnBtn" type="button">Загрузить стартовый пакет: English (EN)</button>
+          <button class="btn primary" id="saveContentTopBtn" type="button">Сохранить весь контент (config/content.json)</button>
+        </div>
+      </div>
+
+      <div class="tabs" style="margin-bottom: 14px;">
+        <button class="subtab-btn active" data-subtab="shorts" type="button">📱 Контент для Shorts (9:16)</button>
+        <button class="subtab-btn" data-subtab="long" type="button">🎬 Контент для длинных видео (16:9)</button>
+      </div>
+
+      <div class="subpanel active" id="subtab-shorts">
+        <div class="card">
+          <div class="grid-3" style="margin-bottom: 18px;">
+            <label class="field">
+              Темы Shorts для ИИ (по строке)
+              <textarea id="shortsTopics" rows="7"></textarea>
+            </label>
+            <label class="field">
+              Хэштеги Shorts (через запятую)
+              <textarea id="shortsHashtags" rows="7"></textarea>
+            </label>
+            <label class="field">
+              Поисковые теги YouTube для Shorts
+              <textarea id="shortsTags" rows="7"></textarea>
+            </label>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+            <div>
+              <h3 style="margin: 0;">Готовые сценарии Shorts (<span id="shortScriptsCount">0</span>)</h3>
+              <span class="field-hint">30–130 слов суммарно, до 7 предложений, 1 конкретная цифра/цитата/контраст («вместо» / «instead») и 3–6 англ. запросов для Pixabay / Pexels.</span>
+            </div>
+            <button class="btn" id="addShortScriptBtn" type="button">+ Добавить Shorts</button>
+          </div>
+          <div id="shortScriptsList"></div>
+        </div>
+      </div>
+
+      <div class="subpanel" id="subtab-long">
+        <div class="card">
+          <div class="grid-3" style="margin-bottom: 18px;">
+            <label class="field">
+              Темы длинных видео для ИИ (по строке)
+              <textarea id="longTopics" rows="7"></textarea>
+            </label>
+            <label class="field">
+              Хэштеги длинных видео
+              <textarea id="longHashtags" rows="7"></textarea>
+            </label>
+            <label class="field">
+              Поисковые теги YouTube (до 500 симв.)
+              <textarea id="longTags" rows="7"></textarea>
+            </label>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+            <div>
+              <h3 style="margin: 0;">Готовые длинные сценарии с главами (<span id="longScriptsCount">0</span>)</h3>
+              <span class="field-hint">Минимум 3 главы в выпуске (35–260 слов в каждой), 160–1800 слов суммарно, заголовок для обложки до 45 символов.</span>
+            </div>
+            <button class="btn" id="addLongScriptBtn" type="button">+ Добавить длинное видео</button>
+          </div>
+          <div id="longScriptsList"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn primary" id="saveContentBottomBtn" type="button">Сохранить весь контент (config/content.json)</button>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 3: СТИЛИ ВИДЕО -->
+    <section class="panel" id="tab-style">
+      <div class="card">
+        <h2>3. Оформление видео, субтитры и голос диктора</h2>
+        <p class="lead">Выберите формат — для Shorts (9:16) и длинных видео (16:9) настраиваются независимые стили, шрифты (для русского используйте <code>RussoOne-Regular.ttf</code>) и голоса Edge TTS.</p>
+
+        <div class="tabs" style="margin-bottom: 16px;">
+          <button class="subtab-btn active" data-stylefmt="short" type="button">📱 Стили Shorts (9:16)</button>
+          <button class="subtab-btn" data-stylefmt="long" type="button">🎬 Стили длинных видео (16:9)</button>
+        </div>
+
+        <div class="style-cards" id="styleCards"></div>
+
+        <div class="theme-layout">
+          <div>
+            <div class="grid-2">
+              <label class="field">
+                Системное имя стиля (можно ввести новое)
+                <input id="themeNameInput" type="text" placeholder="my_yt_style" />
+                <span class="field-hint">Латиница, цифры, _ и - (2–32 символа)</span>
+              </label>
+              <label class="field">
+                Формат стиля
+                <select id="themeFormat">
+                  <option value="short">short — Shorts 9:16</option>
+                  <option value="long">long — Длинное видео 16:9</option>
+                </select>
+              </label>
+              <label class="field" style="grid-column: 1 / -1;">
+                Описание стиля
+                <input id="themeDescription" type="text" />
+              </label>
+              <label class="toggle-row" style="grid-column: 1 / -1; margin-bottom: 0;">
+                <span><strong>Показывать субтитры в видео</strong><br /><small class="field-hint">Можно отключить для чистой 16:9 картинки</small></span>
+                <input id="themeSubtitleEnabled" type="checkbox" />
+              </label>
+              <label class="field">
+                Цвет текста субтитров
+                <div class="color-row">
+                  <input id="themeForePicker" type="color" />
+                  <input id="themeForeHex" type="text" />
+                </div>
+              </label>
+              <label class="field">
+                Цвет обводки
+                <div class="color-row">
+                  <input id="themeStrokePicker" type="color" />
+                  <input id="themeStrokeHex" type="text" />
+                </div>
+              </label>
+              <label class="field">
+                Размер шрифта (px)
+                <input id="themeFontSize" type="number" min="24" max="160" />
+              </label>
+              <label class="field">
+                Толщина обводки
+                <input id="themeStrokeWidth" type="number" min="0" max="12" step="0.5" />
+              </label>
+              <label class="field" style="grid-column: 1 / -1;">
+                Положение субтитров по вертикали: <span id="posLabel">62%</span> (от верхнего края)
+                <input id="themeCustomPos" type="range" min="10" max="90" step="1" />
+              </label>
+              <label class="field">
+                Режим показа субтитров
+                <select id="themeDisplayMode">
+                  <option value="word_by_word">word_by_word — пословно (для Shorts)</option>
+                  <option value="normal">normal — построчно (для длинных видео)</option>
+                </select>
+              </label>
+              <label class="field">
+                Анимация субтитров
+                <select id="themeAnimation">
+                  <option value="pop_spring">pop_spring — динамичное появление</option>
+                  <option value="none">none — статичные субтитры</option>
+                </select>
+              </label>
+              <label class="field">
+                Файл шрифта
+                <input id="themeFontName" type="text" />
+                <span class="field-hint">RU: <code>RussoOne-Regular.ttf</code> | EN: <code>Anton-Regular.ttf</code></span>
+              </label>
+              <label class="field">
+                Голос диктора (Edge TTS)
+                <input id="themeVoiceName" type="text" />
+                <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:3px;">
+                  <button class="btn small voice-pick" data-voice="ru-RU-DmitryNeural" type="button">RU Дмитрий</button>
+                  <button class="btn small voice-pick" data-voice="ru-RU-SvetlanaNeural" type="button">RU Светлана</button>
+                  <button class="btn small voice-pick" data-voice="en-US-GuyNeural" type="button">EN Guy</button>
+                  <button class="btn small voice-pick" data-voice="en-US-AndrewNeural" type="button">EN Andrew</button>
+                </div>
+              </label>
+              <label class="field">
+                Скорость речи (0.7–1.8)
+                <input id="themeVoiceRate" type="number" min="0.7" max="1.8" step="0.02" />
+              </label>
+              <label class="field">
+                Смена фонового кадра каждые (сек)
+                <input id="themeClipDuration" type="number" min="1" max="15" />
+              </label>
+              <label class="field">
+                Фоновая музыка (BGM)
+                <select id="themeBgmType">
+                  <option value="none">none — без музыки</option>
+                  <option value="random">random — случайная из MPT</option>
+                </select>
+              </label>
+              <label class="field">
+                Громкость фоновой музыки (0.0–1.0)
+                <input id="themeBgmVolume" type="number" min="0" max="1" step="0.02" />
+              </label>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="applyThemeEnvBtn" type="button">Сохранить и сделать активным</button>
+              <button class="btn" id="saveThemeBtn" type="button">Просто сохранить стиль</button>
+            </div>
+          </div>
+
+          <div class="preview-wrap">
+            <strong id="previewHeading">Макет кадра 9:16 (YouTube Shorts)</strong>
+
+            <!-- Превью 9:16 -->
+            <div class="phone-frame" id="previewPhoneFrame">
+              <div class="safe-zone-top"><span>YouTube Shorts</span><span>9:16</span></div>
+              <div class="preview-subtitle-box" id="previewSubShort">ДАВАЙ ПОПРОБУЕМ ПО-ДРУГОМУ!</div>
+              <div class="yt-shorts-right">
+                <div>👍<br />4.8K</div>
+                <div>👎<br /></div>
+                <div>💬<br />112</div>
+                <div>↗<br />Подел.</div>
+              </div>
+              <div class="yt-shorts-bottom">
+                <strong id="previewChannelShort">@menderwood</strong><br />
+                Спарк и синдром мега-кнопки в Лесной деревне #Shorts
+              </div>
+            </div>
+
+            <!-- Превью 16:9 -->
+            <div class="wide-frame-wrap" id="previewWideWrap" style="display: none;">
+              <div class="wide-frame">
+                <div class="safe-zone-top"><span>YouTube 16:9</span><span>1920×1080</span></div>
+                <div class="preview-subtitle-box" id="previewSubLong">Мостик через Весёлый ручеёк — история команды «Починим мир!»</div>
+                <div class="yt-player-bar">
+                  <div class="yt-progress"><div class="yt-progress-fill"></div></div>
+                  <div style="display:flex; justify-content:space-between;">
+                    <span>▶ 01:12 / 03:45</span>
+                    <span>⚙ ⛶</span>
+                  </div>
+                </div>
+              </div>
+              <div class="yt-meta-below">
+                <strong id="previewTitleLong">Мостик через Весёлый ручеёк — Починим мир!</strong><br />
+                <span class="field-hint" id="previewChannelLong">Починим мир! • Menderwood • Главы: 00:00 Введение</span>
+              </div>
+            </div>
+
+            <span class="field-hint">Превью обновляется мгновенно при изменении цвета, размера или позиции субтитров.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 4: КЛЮЧИ API И GITHUB -->
+    <section class="panel" id="tab-settings">
+      <div class="card">
+        <h2>4. Ключи API, OAuth2 YouTube и среда запуска (.env)</h2>
+        <p class="lead">Для локального пробного запуска ключи можно оставить пустыми. Секреты сохраняются только в локальный <code>.env</code> и никогда не отправляются в git.</p>
+
+        <div class="info-box">
+          <strong>Как подключить YouTube (OAuth2 Refresh Token):</strong>
+          <ul>
+            <li>Создайте проект в Google Cloud Console, включите <strong>YouTube Data API v3</strong> и создайте OAuth Client ID (тип <em>Desktop app</em>).</li>
+            <li>Впишите <code>YOUTUBE_CLIENT_ID</code> и <code>YOUTUBE_CLIENT_SECRET</code> ниже, сохраните настройки и запустите в терминале <code>start.bat auth-youtube</code> — токен сохранится автоматически.</li>
+          </ul>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 18px;">
+          <label class="field">
+            Профиль среды (APP_ENV)
+            <select id="env_APP_ENV"></select>
+            <span class="field-hint" id="envDescHint"></span>
+          </label>
+          <label class="field">
+            Режим запуска по умолчанию (MODE)
+            <select id="env_MODE">
+              <option value="dry_run">dry_run — безопасная проверка (без рендера и загрузки)</option>
+              <option value="production">production — рендер и загрузка на YouTube</option>
+            </select>
+          </label>
+        </div>
+
+        <h3>Ключи подключения к сервисам</h3>
+        <div class="grid-2" id="secretsGrid"></div>
+
+        <details>
+          <summary>Расширенные пути и настройки LLM</summary>
+          <div class="grid-2" style="margin-top: 14px;">
+            <label class="field">
+              Папка для планов и видео (OUTPUT_DIR)
+              <input id="env_OUTPUT_DIR" type="text" />
+            </label>
+            <label class="field">
+              Путь к MoneyPrinterTurbo (MPT_DIR)
+              <input id="env_MPT_DIR" type="text" />
+            </label>
+            <label class="field">
+              OpenAI-compatible URL ИИ (FREE_LLM_BASE_URL)
+              <input id="env_FREE_LLM_BASE_URL" type="text" placeholder="https://api.deepseek.com/v1" />
+            </label>
+            <label class="field">
+              Модель DeepSeek (FREE_LLM_MODEL)
+              <input id="env_FREE_LLM_MODEL" type="text" placeholder="deepseek-chat" />
+            </label>
+            <label class="field" style="grid-column: 1 / -1;">
+              Путь к резервному шрифту (FALLBACK_FONT_PATH)
+              <input id="env_FALLBACK_FONT_PATH" type="text" placeholder="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" />
+            </label>
+          </div>
+        </details>
+
+        <details>
+          <summary>Шпаргалка: какие Secrets добавить в GitHub Actions</summary>
+          <div style="margin-top: 10px; font-size: 13px;">
+            Откройте репозиторий на GitHub → <strong>Settings → Secrets and variables → Actions</strong>:
+            <ul style="margin: 6px 0 0; padding-left: 18px;">
+              <li><strong>Обязательные Secrets:</strong> <code>YOUTUBE_CLIENT_ID</code>, <code>YOUTUBE_CLIENT_SECRET</code>, <code>YOUTUBE_REFRESH_TOKEN</code> и ключ видеостока (<code>PIXABAY_API_KEY</code> или <code>PEXELS_API_KEY</code>).</li>
+              <li><strong>Опциональные Secrets:</strong> <code>DEEPSEEK_API_KEY</code>, <code>TELEGRAM_BOT_TOKEN</code>, <code>ADMIN_CHAT_ID</code>.</li>
+              <li><strong>Опциональные Variables:</strong> любые настройки расписания/форматов (<code>ENABLE_SHORTS</code>, <code>ENABLE_LONG_VIDEOS</code>, <code>LONG_POST_DAYS</code>, <code>YOUTUBE_PRIVACY</code> и т.д.).</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="btn-row">
+          <button class="btn primary" id="saveEnvBtn" type="button">Сохранить ключи и настройки (.env)</button>
+          <button class="btn" id="reloadStateBtn" type="button">Обновить с диска</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 5: ПРОБНЫЙ ЗАПУСК И ПЛАН -->
+    <section class="panel" id="tab-run">
+      <div class="card">
+        <h2>5. Пробный запуск и просмотр плана публикаций</h2>
+        <p class="lead"><strong>Пробный запуск</strong> ничего не загружает на YouTube и не расходует квоты — он проверяет расписание, подбирает сценарии для Shorts и длинных видео, рассчитывает таймкоды и формирует готовые метаданные для API.</p>
+        <div class="btn-row" style="margin-top: 0;">
+          <button class="btn primary" data-action="dry-run" type="button">Собрать план (Всё)</button>
+          <button class="btn" data-action="dry-run-shorts" type="button">Только Shorts</button>
+          <button class="btn" data-action="dry-run-long" type="button">Только Длинные</button>
+          <button class="btn" data-action="smoke" type="button">Полная диагностика</button>
+          <button class="btn small" data-action="test" type="button">Unit-тесты</button>
+          <button class="btn small" data-action="lint" type="button">Линтер (ruff)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Собранный план публикаций</h2>
+        <p class="field-hint" id="planMeta">План ещё не собран. Нажмите «Собрать план (Всё)» выше.</p>
+        <div class="plan-grid" id="planCards"></div>
+
+        <details id="logDetails">
+          <summary>Показать технический лог запуска</summary>
+          <pre class="console" id="runConsole">Запусков в этой сессии ещё не было.</pre>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SECRET_FIELDS = [
+      { key: "YOUTUBE_CLIENT_ID", label: "OAuth Client ID (YOUTUBE_CLIENT_ID)", secret: false, hint: "Client ID из Google Cloud Console (тип Desktop app)." },
+      { key: "YOUTUBE_CLIENT_SECRET", label: "OAuth Client Secret (YOUTUBE_CLIENT_SECRET)", secret: true, hint: "Секрет OAuth-приложения Google Cloud." },
+      { key: "YOUTUBE_REFRESH_TOKEN", label: "Refresh Token (YOUTUBE_REFRESH_TOKEN)", secret: true, hint: "Получается один раз командой start.bat auth-youtube." },
+      { key: "YOUTUBE_CHANNEL_ID", label: "ID канала YouTube (опционально)", secret: false, hint: "Можно оставить пустым — тогда выбирается основной канал (mine=true)." },
+      { key: "PIXABAY_API_KEY", label: "Ключ Pixabay (PIXABAY_API_KEY)", secret: true, hint: "Основной видеосток для фоновых роликов (pixabay.com/api/docs)." },
+      { key: "PEXELS_API_KEY", label: "Ключ Pexels — резерв (PEXELS_API_KEY)", secret: true, hint: "Опционально / резервный видеосток (pexels.com/api)." },
+      { key: "DEEPSEEK_API_KEY", label: "Ключ DeepSeek (DEEPSEEK_API_KEY)", secret: true, hint: "Опционально (platform.deepseek.com). Без него берутся готовые сценарии." },
+      { key: "TELEGRAM_BOT_TOKEN", label: "Токен Telegram-бота (TELEGRAM_BOT_TOKEN)", secret: true, hint: "Опционально. Уведомления о загрузках и ошибках." },
+      { key: "ADMIN_CHAT_ID", label: "ID чата Telegram (ADMIN_CHAT_ID)", secret: false, hint: "Опционально. Ваш Telegram chat/user ID." }
+    ];
+
+    const ENV_TEXT_IDS = [
+      "APP_ENV", "MODE", "OUTPUT_DIR", "MPT_DIR",
+      "SHORTS_MAX_PER_RUN", "SHORTS_POST_TIMES", "SHORTS_THEME",
+      "SHORTS_MIN_SECONDS", "SHORTS_MAX_SECONDS", "YOUTUBE_SHORTS_PLAYLIST_ID",
+      "LONG_MAX_PER_RUN", "LONG_POST_TIMES", "LONG_THEME", "LONG_TARGET_MINUTES",
+      "LONG_MIN_SECONDS", "LONG_MAX_SECONDS", "YOUTUBE_LONG_PLAYLIST_ID",
+      "YOUTUBE_PRIVACY", "YOUTUBE_CATEGORY_ID", "YOUTUBE_DAILY_UPLOAD_CAP", "TIMEZONE_OFFSET_HOURS",
+      "FREE_LLM_BASE_URL", "FREE_LLM_MODEL", "FALLBACK_FONT_PATH"
+    ];
+
+    const ENV_CHECKBOX_IDS = [
+      "ENABLE_SHORTS", "YOUTUBE_ADD_SHORTS_TAG",
+      "ENABLE_LONG_VIDEOS", "GENERATE_THUMBNAILS",
+      "YOUTUBE_MADE_FOR_KIDS", "YOUTUBE_NOTIFY_SUBSCRIBERS"
+    ];
+
+    let appState = null;
+    let draftShortScripts = [];
+    let draftLongScripts = [];
+    let activeStyleFmt = "short";
+    let selectedLongDays = new Set(["mon", "wed", "fri"]);
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+    }
+
+    function switchContentSubtab(subName) {
+      document.querySelectorAll("[data-subtab]").forEach(b => b.classList.toggle("active", b.dataset.subtab === subName));
+      document.querySelectorAll(".subpanel").forEach(p => p.classList.toggle("active", p.id === "subtab-" + subName));
+    }
+
+    function showToast(msg, ok = true) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast show " + (ok ? "ok" : "err");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.className = "toast"; }, 4200);
+    }
+
+    async function apiJson(url, options = {}) {
+      const resp = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error || ("HTTP " + resp.status));
+      }
+      return data;
+    }
+
+    function applyUiTheme(mode) {
+      document.documentElement.setAttribute("data-theme", mode);
+      localStorage.setItem("tubeflow_ui_theme", mode);
+      document.getElementById("uiThemeBtn").textContent = "Тема окна: " + (mode === "dark" ? "Тёмная" : "Светлая");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function buildSecretsGrid() {
+      const grid = document.getElementById("secretsGrid");
+      grid.innerHTML = "";
+      for (const item of SECRET_FIELDS) {
+        const wrap = document.createElement("label");
+        wrap.className = "field";
+        wrap.innerHTML = `
+          <div class="secret-head">
+            <span>${item.label}</span>
+            <span class="pill" id="badge_${item.key}" style="display:none;"></span>
+          </div>
+          <input id="env_${item.key}" type="${item.secret ? "password" : "text"}" autocomplete="off" placeholder="${item.secret ? "Оставьте пустым, чтобы не менять" : ""}" />
+          <span class="field-hint">${item.hint}</span>
+          ${item.secret ? `<span class="secret-clear"><input type="checkbox" id="clear_${item.key}" /> Очистить сохранённый ключ</span>` : ""}
+        `;
+        grid.appendChild(wrap);
+      }
+    }
+
+    function renderLongDaysChips(weekdays) {
+      const box = document.getElementById("longDaysChips");
+      box.innerHTML = "";
+      for (const item of weekdays || []) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-chip" + (selectedLongDays.has(item.code) ? " active" : "");
+        btn.textContent = item.label;
+        btn.addEventListener("click", () => {
+          if (selectedLongDays.has(item.code)) {
+            if (selectedLongDays.size <= 1) {
+              showToast("Должен остаться хотя бы один день недели", false);
+              return;
+            }
+            selectedLongDays.delete(item.code);
+          } else {
+            selectedLongDays.add(item.code);
+          }
+          renderLongDaysChips(weekdays);
+        });
+        box.appendChild(btn);
+      }
+    }
+
+    function renderOverview(state) {
+      const env = state.env || {};
+      const r = state.readiness || {};
+      const content = state.content || {};
+      const shortsArr = (content.shorts && content.shorts.fallback_scripts) || [];
+      const longsArr = (content.long_videos && content.long_videos.fallback_scripts) || [];
+
+      const daysMap = {};
+      for (const d of (state.weekdays || [])) daysMap[d.code] = d.label;
+      const longDaysText = (env.LONG_POST_DAYS || "")
+        .split(",")
+        .map(c => daysMap[c.trim()] || c.trim())
+        .filter(Boolean)
+        .join(", ");
+
+      document.getElementById("overviewScheduleInfo").textContent =
+        `Shorts: ${env.ENABLE_SHORTS !== "0" ? (env.SHORTS_POST_TIMES || "—") : "выкл"} | Длинные: ${env.ENABLE_LONG_VIDEOS !== "0" ? `${longDaysText} в ${env.LONG_POST_TIMES || "—"}` : "выкл"}.`;
+
+      document.getElementById("overviewCounters").innerHTML = `
+        <div class="card" style="margin-bottom:0;">
+          <h3>📱 Shorts (9:16)</h3>
+          <div style="font-size:22px; font-weight:800; margin:6px 0;">${env.ENABLE_SHORTS !== "0" ? "Включены" : "Выключены"}</div>
+          <div class="field-hint">Слоты: ${escapeHtml(env.SHORTS_POST_TIMES || "—")} • За запуск: ${escapeHtml(env.SHORTS_MAX_PER_RUN || "2")} • Сценариев: ${shortsArr.length}</div>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <h3>🎬 Длинные видео (16:9)</h3>
+          <div style="font-size:22px; font-weight:800; margin:6px 0;">${env.ENABLE_LONG_VIDEOS !== "0" ? "Включены" : "Выключены"}</div>
+          <div class="field-hint">Дни: ${escapeHtml(longDaysText || "—")} (${escapeHtml(env.LONG_POST_TIMES || "—")}) • ~${escapeHtml(env.LONG_TARGET_MINUTES || "3")} мин • Сценариев: ${longsArr.length}</div>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <h3>📡 Публикация YouTube</h3>
+          <div style="font-size:22px; font-weight:800; margin:6px 0;">${escapeHtml(env.YOUTUBE_PRIVACY || "scheduled")}</div>
+          <div class="field-hint">Лимит: ${escapeHtml(env.YOUTUBE_DAILY_UPLOAD_CAP || "6")}/сутки • Часовой пояс: UTC${Number(env.TIMEZONE_OFFSET_HOURS || 0) >= 0 ? "+" : ""}${escapeHtml(env.TIMEZONE_OFFSET_HOURS || "3")}</div>
+        </div>
+      `;
+
+      const hasStock = Boolean(r.has_stock ?? (r.has_pixabay || r.has_pexels));
+      const stockDesc = r.has_pixabay
+        ? "Ключ Pixabay задан"
+        : (r.has_pexels ? "Ключ Pexels задан (резерв)" : "Не задан (нужен PIXABAY_API_KEY для рендера)");
+      const items = [
+        { ok: r.env_exists, title: "Файл настроек (.env)", desc: r.env_exists ? "Создан и подключён" : "Будет создан при первом сохранении", tab: "formats" },
+        { ok: r.ready_for_local_dry_run, title: "Локальный пробный запуск", desc: "Готов к проверке расписания и метаданных", tab: "run" },
+        { ok: r.has_youtube_oauth, title: "Авторизация YouTube (OAuth2)", desc: r.has_youtube_oauth ? "Client ID, Secret и Refresh Token заданы" : "Не заданы (нужны для загрузки видео на YouTube)", tab: "settings" },
+        { ok: hasStock, title: "Видеосток Pixabay / Pexels", desc: stockDesc, tab: "settings" },
+        { ok: Boolean(r.has_deepseek ?? r.has_gemini), title: "ИИ-сценарист DeepSeek (опционально)", desc: (r.has_deepseek ?? r.has_gemini) ? "Ключ задан — генерирует новые сценарии" : "Не задан — используются запасные сценарии", tab: "content" },
+        { ok: r.has_telegram, title: "Уведомления в Telegram (опционально)", desc: r.has_telegram ? "Подключён" : "Не настроен", tab: "settings" }
+      ];
+
+      const grid = document.getElementById("readinessGrid");
+      grid.innerHTML = "";
+      for (const item of items) {
+        const row = document.createElement("div");
+        row.className = "checklist-item";
+        row.innerHTML = `
+          <div>
+            <strong>${item.title}</strong>
+            <small>${item.desc}</small>
+          </div>
+          <button class="btn small" type="button">${item.ok ? "✅ Готово" : "⚙️ Настроить"}</button>
+        `;
+        row.querySelector("button").addEventListener("click", () => switchTab(item.tab));
+        grid.appendChild(row);
+      }
+    }
+
+    function renderShortScriptsList() {
+      const list = document.getElementById("shortScriptsList");
+      document.getElementById("shortScriptsCount").textContent = String(draftShortScripts.length);
+      list.innerHTML = "";
+      draftShortScripts.forEach((sc, idx) => {
+        const card = document.createElement("div");
+        card.className = "script-card";
+        card.innerHTML = `
+          <div class="script-card-head">
+            <strong>Shorts #${idx + 1}: <span class="sc-title">${escapeHtml(sc.title || "(новый)")}</span></strong>
+            <button class="btn small danger" type="button">Удалить</button>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              Заголовок видео на YouTube (5–100 символов)
+              <input type="text" data-field="title" value="${escapeHtml(sc.title || "")}" />
+            </label>
+            <label class="field">
+              Хук в первые 2 секунды (3–16 слов)
+              <input type="text" data-field="hook" value="${escapeHtml(sc.hook || "")}" />
+            </label>
+            <label class="field" style="grid-column: 1 / -1;">
+              Основной текст (18–90 слов; цифра, цитата или слово «вместо» / «instead»)
+              <textarea rows="2" data-field="body">${escapeHtml(sc.body || "")}</textarea>
+            </label>
+            <label class="field">
+              Призыв к действию (CTA, 2–18 слов)
+              <input type="text" data-field="cta" value="${escapeHtml(sc.cta || "")}" />
+            </label>
+            <label class="field">
+              Запросы видео (Pixabay / Pexels, 3–6 англ. фраз)
+              <input type="text" data-field="terms" value="${escapeHtml(sc.terms || "")}" />
+            </label>
+          </div>
+        `;
+        card.querySelector("button").addEventListener("click", () => {
+          if (draftShortScripts.length <= 1) {
+            showToast("Должен остаться хотя бы один Shorts-сценарий", false);
+            return;
+          }
+          draftShortScripts.splice(idx, 1);
+          renderShortScriptsList();
+        });
+        card.querySelectorAll("[data-field]").forEach(el => {
+          el.addEventListener("input", () => {
+            draftShortScripts[idx][el.dataset.field] = el.value;
+            if (el.dataset.field === "title") {
+              card.querySelector(".sc-title").textContent = el.value || "(без названия)";
+            }
+          });
+        });
+        list.appendChild(card);
+      });
+    }
+
+    function renderLongScriptsList() {
+      const list = document.getElementById("longScriptsList");
+      document.getElementById("longScriptsCount").textContent = String(draftLongScripts.length);
+      list.innerHTML = "";
+      draftLongScripts.forEach((sc, idx) => {
+        const chapters = sc.chapters || [];
+        const card = document.createElement("div");
+        card.className = "script-card";
+        card.innerHTML = `
+          <div class="script-card-head">
+            <strong>Длинное #${idx + 1}: <span class="sc-title">${escapeHtml(sc.title || "(новое)")}</span></strong>
+            <div style="display:flex; gap:8px;">
+              <button class="btn small add-ch-btn" type="button">+ Глава</button>
+              <button class="btn small danger del-long-btn" type="button">Удалить выпуск</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              Заголовок видео на YouTube (8–100 символов)
+              <input type="text" data-lfield="title" value="${escapeHtml(sc.title || "")}" />
+            </label>
+            <label class="field">
+              Текст на обложке 1280×720 (до 45 символов)
+              <input type="text" data-lfield="thumbnail_text" value="${escapeHtml(sc.thumbnail_text || "")}" />
+            </label>
+            <label class="field" style="grid-column: 1 / -1;">
+              Вступление — Hook (8–55 слов)
+              <textarea rows="2" data-lfield="hook">${escapeHtml(sc.hook || "")}</textarea>
+            </label>
+            <label class="field">
+              Финальный призыв — CTA (4–55 слов)
+              <input type="text" data-lfield="cta" value="${escapeHtml(sc.cta || "")}" />
+            </label>
+            <label class="field">
+              Общие запросы видео на Pexels (англ. через запятую)
+              <input type="text" data-lfield="terms" value="${escapeHtml(sc.terms || "")}" />
+            </label>
+          </div>
+          <div class="chapters-box"></div>
+        `;
+
+        const chBox = card.querySelector(".chapters-box");
+        chapters.forEach((ch, chIdx) => {
+          const chEl = document.createElement("div");
+          chEl.className = "chapter-card";
+          chEl.innerHTML = `
+            <div class="script-card-head" style="margin-bottom:8px;">
+              <strong>Глава ${chIdx + 1}</strong>
+              <button class="btn small danger del-ch-btn" type="button">Удалить главу</button>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                Название главы (для таймкода 00:00)
+                <input type="text" data-cfield="title" value="${escapeHtml(ch.title || "")}" />
+              </label>
+              <label class="field">
+                Запросы Pexels для этой главы
+                <input type="text" data-cfield="terms" value="${escapeHtml(ch.terms || "")}" />
+              </label>
+              <label class="field" style="grid-column: 1 / -1;">
+                Текст диктора для главы (35–260 слов)
+                <textarea rows="3" data-cfield="narration">${escapeHtml(ch.narration || "")}</textarea>
+              </label>
+            </div>
+          `;
+          chEl.querySelector(".del-ch-btn").addEventListener("click", () => {
+            if (draftLongScripts[idx].chapters.length <= 3) {
+              showToast("В длинном видео должно быть минимум 3 главы", false);
+              return;
+            }
+            draftLongScripts[idx].chapters.splice(chIdx, 1);
+            renderLongScriptsList();
+          });
+          chEl.querySelectorAll("[data-cfield]").forEach(el => {
+            el.addEventListener("input", () => {
+              draftLongScripts[idx].chapters[chIdx][el.dataset.cfield] = el.value;
+            });
+          });
+          chBox.appendChild(chEl);
+        });
+
+        card.querySelector(".add-ch-btn").addEventListener("click", () => {
+          if (draftLongScripts[idx].chapters.length >= 8) {
+            showToast("Максимум 8 глав в одном сценарии", false);
+            return;
+          }
+          draftLongScripts[idx].chapters.push({
+            title: "Новая глава",
+            narration: "Напишите здесь развёрнутый текст главы объёмом от тридцати пяти до двухсот шестидесяти слов, чтобы диктор спокойно раскрыл мысль с конкретным примером и понятным практическим выводом для зрителя.",
+            terms: "person working desk, laptop close up"
+          });
+          renderLongScriptsList();
+        });
+
+        card.querySelector(".del-long-btn").addEventListener("click", () => {
+          if (draftLongScripts.length <= 1) {
+            showToast("Должен остаться хотя бы один сценарий длинного видео", false);
+            return;
+          }
+          draftLongScripts.splice(idx, 1);
+          renderLongScriptsList();
+        });
+
+        card.querySelectorAll("[data-lfield]").forEach(el => {
+          el.addEventListener("input", () => {
+            draftLongScripts[idx][el.dataset.lfield] = el.value;
+            if (el.dataset.lfield === "title") {
+              card.querySelector(".sc-title").textContent = el.value || "(без названия)";
+            }
+          });
+        });
+
+        list.appendChild(card);
+      });
+    }
+
+    function renderContent(content) {
+      const c = content || {};
+      const ch = c.channel || {};
+      document.getElementById("ch_name").value = ch.name || "";
+      document.getElementById("ch_handle").value = ch.handle || "";
+      document.getElementById("ch_language").value = ch.language || "ru";
+      document.getElementById("ch_niche").value = ch.niche || "";
+      document.getElementById("ch_audience").value = ch.audience || "";
+      document.getElementById("ch_tone").value = ch.tone || "";
+      document.getElementById("ch_footer").value = ch.description_footer || "";
+
+      const sh = c.shorts || {};
+      document.getElementById("shortsTopics").value = (sh.topics || []).join("\n");
+      document.getElementById("shortsHashtags").value = (sh.hashtags || []).join(", ");
+      document.getElementById("shortsTags").value = (sh.tags || []).join(", ");
+      draftShortScripts = (sh.fallback_scripts || []).map(item => ({ ...item }));
+      renderShortScriptsList();
+
+      const lg = c.long_videos || {};
+      document.getElementById("longTopics").value = (lg.topics || []).join("\n");
+      document.getElementById("longHashtags").value = (lg.hashtags || []).join(", ");
+      document.getElementById("longTags").value = (lg.tags || []).join(", ");
+      draftLongScripts = (lg.fallback_scripts || []).map(item => ({
+        ...item,
+        chapters: (item.chapters || []).map(chItem => ({ ...chItem }))
+      }));
+      renderLongScriptsList();
+    }
+
+    function renderStyleCards(themes) {
+      const env = (appState && appState.env) || {};
+      const activeForFormat = activeStyleFmt === "short" ? env.SHORTS_THEME : env.LONG_THEME;
+      const container = document.getElementById("styleCards");
+      container.innerHTML = "";
+      const currentEdit = document.getElementById("themeNameInput").value.trim();
+
+      for (const [name, t] of Object.entries(themes || {})) {
+        if ((t.format || "short") !== activeStyleFmt) continue;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "style-card" + (name === currentEdit ? " selected" : "");
+        card.innerHTML = `
+          <span class="style-swatch" style="color:${escapeHtml(t.text_fore_color || "#FFFFFF")}; text-shadow: 0 1px 3px ${escapeHtml(t.stroke_color || "#000000")};">AaБб ${escapeHtml(String(t.font_size || 80))}px</span>
+          <div style="font-weight:700; font-size:14px;">${escapeHtml(name)} ${name === activeForFormat ? "★" : ""}</div>
+          <div class="field-hint">${escapeHtml(t.description || "Пользовательский стиль")}</div>
+        `;
+        card.addEventListener("click", () => {
+          loadThemeIntoForm(name);
+          renderStyleCards(appState.themes);
+        });
+        container.appendChild(card);
+      }
+    }
+
+    function loadThemeIntoForm(name) {
+      const t = (appState && appState.themes && appState.themes[name]) || {};
+      const fmt = t.format || activeStyleFmt;
+      document.getElementById("themeNameInput").value = name;
+      document.getElementById("themeFormat").value = fmt;
+      document.getElementById("themeDescription").value = t.description || "";
+      document.getElementById("themeSubtitleEnabled").checked = t.subtitle_enabled !== false;
+      document.getElementById("themeForeHex").value = t.text_fore_color || "#FFFFFF";
+      document.getElementById("themeForePicker").value = t.text_fore_color || "#FFFFFF";
+      document.getElementById("themeStrokeHex").value = t.stroke_color || "#000000";
+      document.getElementById("themeStrokePicker").value = t.stroke_color || "#000000";
+      document.getElementById("themeFontSize").value = t.font_size ?? (fmt === "short" ? 80 : 54);
+      document.getElementById("themeStrokeWidth").value = t.stroke_width ?? 3.0;
+      document.getElementById("themeCustomPos").value = t.custom_position ?? (fmt === "short" ? 62 : 82);
+      document.getElementById("themeDisplayMode").value = t.subtitle_display_mode || (fmt === "short" ? "word_by_word" : "normal");
+      document.getElementById("themeAnimation").value = t.subtitle_animation || (fmt === "short" ? "pop_spring" : "none");
+      document.getElementById("themeFontName").value = t.font_name || "RussoOne-Regular.ttf";
+      document.getElementById("themeVoiceName").value = t.voice_name || "ru-RU-DmitryNeural";
+      document.getElementById("themeVoiceRate").value = t.voice_rate ?? (fmt === "short" ? 1.18 : 1.05);
+      document.getElementById("themeClipDuration").value = t.clip_duration ?? (fmt === "short" ? 2 : 5);
+      document.getElementById("themeBgmType").value = t.bgm_type || "none";
+      document.getElementById("themeBgmVolume").value = t.bgm_volume ?? 0.12;
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const fmt = document.getElementById("themeFormat").value || activeStyleFmt;
+      const enabled = document.getElementById("themeSubtitleEnabled").checked;
+      const color = document.getElementById("themeForeHex").value || "#FFFFFF";
+      const stroke = document.getElementById("themeStrokeHex").value || "#000000";
+      const fontSize = Number(document.getElementById("themeFontSize").value) || 80;
+      const strokeWidth = Number(document.getElementById("themeStrokeWidth").value) || 3;
+      const pos = Number(document.getElementById("themeCustomPos").value) || 62;
+
+      document.getElementById("posLabel").textContent = pos + "%";
+      const phone = document.getElementById("previewPhoneFrame");
+      const wide = document.getElementById("previewWideWrap");
+      const heading = document.getElementById("previewHeading");
+
+      if (fmt === "short") {
+        phone.style.display = "block";
+        wide.style.display = "none";
+        heading.textContent = "Макет кадра 9:16 (YouTube Shorts)";
+      } else {
+        phone.style.display = "none";
+        wide.style.display = "block";
+        heading.textContent = "Макет плеера 16:9 (Длинное видео YouTube)";
+      }
+
+      const ch = (appState && appState.content && appState.content.channel) || {};
+      document.getElementById("previewChannelShort").textContent = ch.handle || "@menderwood";
+      document.getElementById("previewChannelLong").textContent = (ch.name || "Починим мир! • Menderwood") + " • Главы: 00:00 Введение";
+
+      const sub = document.getElementById(fmt === "short" ? "previewSubShort" : "previewSubLong");
+      sub.style.display = enabled ? "block" : "none";
+      const scale = fmt === "short" ? 0.25 : 0.22;
+      const scaledSize = Math.max(11, Math.round(fontSize * scale));
+      const scaledStroke = Math.max(0.8, (strokeWidth * 0.42).toFixed(1));
+      sub.style.top = pos + "%";
+      sub.style.color = color;
+      sub.style.fontSize = scaledSize + "px";
+      sub.style.webkitTextStroke = `${scaledStroke}px ${stroke}`;
+      sub.style.textShadow = `0 2px 6px ${stroke}`;
+    }
+
+    function renderPlan(plan) {
+      const meta = document.getElementById("planMeta");
+      const container = document.getElementById("planCards");
+      container.innerHTML = "";
+      if (!plan || !Array.isArray(plan.slots)) {
+        meta.textContent = "План ещё не собран. Нажмите «Собрать план (Всё)» выше.";
+        return;
+      }
+      const nextLong = plan.next_long_slot ? plan.next_long_slot.replace("T", " ").slice(0, 16) : "—";
+      meta.textContent = `Среда: ${plan.app_env || "—"} | Язык: ${(plan.language || "ru").toUpperCase()} | Доступ: ${plan.privacy || "—"} | Слотов: ${plan.slots.length} | Ближайшее длинное: ${nextLong}`;
+
+      for (const s of plan.slots) {
+        const isShort = s.kind === "short";
+        const dt = s.slot_local ? s.slot_local.replace("T", " ").slice(0, 16) : "";
+        const card = document.createElement("div");
+        card.className = "plan-card";
+
+        let middleHtml = "";
+        if (isShort) {
+          middleHtml = `<div class="plan-body">${escapeHtml(s.body || "")}</div>`;
+        } else {
+          const chHtml = (s.chapters || []).map(ch =>
+            `<div><strong>${escapeHtml(ch.timestamp)}</strong> — ${escapeHtml(ch.title)}</div>`
+          ).join("");
+          middleHtml = `
+            ${s.thumbnail_text ? `<div><span class="pill warn">Обложка 1280×720: ${escapeHtml(s.thumbnail_text)}</span></div>` : ""}
+            <div class="plan-body">${escapeHtml(s.hook || "")}</div>
+            <div style="font-size:12.5px; background:var(--surface); padding:8px 10px; border-radius:8px; border:1px solid var(--border);">${chHtml}</div>
+          `;
+        }
+
+        const metaSnippet = (s.metadata && s.metadata.snippet) || {};
+        const metaStatus = (s.metadata && s.metadata.status) || {};
+
+        card.innerHTML = `
+          <div class="plan-card-head">
+            <span class="pill ${isShort ? "short" : "long"}">${isShort ? "📱 SHORTS 9:16" : "🎬 ДЛИННОЕ 16:9"}</span>
+            <span class="pill ok">🕒 ${escapeHtml(dt)}</span>
+            <span class="pill">~${escapeHtml(String(s.estimated_seconds || 0))} сек</span>
+          </div>
+          <div class="plan-title">${escapeHtml(s.title || "")} <span class="field-hint">(${escapeHtml(String(s.title_chars || 0))} симв.)</span></div>
+          ${isShort ? `<div class="field-hint"><strong>Хук:</strong> ${escapeHtml(s.hook || "")}</div>` : ""}
+          ${middleHtml}
+          <div class="plan-cta">${escapeHtml(s.cta || "")}</div>
+          <div class="plan-terms"><strong>Pexels:</strong> ${escapeHtml(s.terms || "")}</div>
+          <details style="margin-top:4px;">
+            <summary>Метаданные YouTube (${escapeHtml(metaStatus.privacyStatus || "private")}${metaStatus.publishAt ? " + publishAt" : ""})</summary>
+            <pre class="console" style="max-height:180px;">${escapeHtml((metaSnippet.description || "") + "\n\nТеги: " + (metaSnippet.tags || []).join(", ") + "\nStatus: " + JSON.stringify(metaStatus))}</pre>
+          </details>
+        `;
+        container.appendChild(card);
+      }
+    }
+
+    function renderState(state) {
+      appState = state;
+      const env = state.env || {};
+
+      const envSelect = document.getElementById("env_APP_ENV");
+      envSelect.innerHTML = "";
+      for (const name of Object.keys(state.environments || {})) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        envSelect.appendChild(opt);
+      }
+
+      const catSelect = document.getElementById("env_YOUTUBE_CATEGORY_ID");
+      catSelect.innerHTML = "";
+      for (const [id, label] of Object.entries(state.categories || {})) {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = `${id} — ${label}`;
+        catSelect.appendChild(opt);
+      }
+
+      const shortSelect = document.getElementById("env_SHORTS_THEME");
+      const longSelect = document.getElementById("env_LONG_THEME");
+      shortSelect.innerHTML = "";
+      longSelect.innerHTML = "";
+      for (const [name, t] of Object.entries(state.themes || {})) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        if ((t.format || "short") === "short") shortSelect.appendChild(opt);
+        else longSelect.appendChild(opt);
+      }
+
+      for (const key of ENV_TEXT_IDS) {
+        const el = document.getElementById("env_" + key);
+        if (el && env[key] !== undefined) el.value = env[key];
+      }
+      for (const key of ENV_CHECKBOX_IDS) {
+        const el = document.getElementById("env_" + key);
+        if (el) el.checked = (env[key] || "0") !== "0";
+      }
+
+      selectedLongDays = new Set(
+        (env.LONG_POST_DAYS || "mon,wed,fri").split(",").map(s => s.trim().toLowerCase()).filter(Boolean)
+      );
+      renderLongDaysChips(state.weekdays || []);
+
+      for (const item of SECRET_FIELDS) {
+        const el = document.getElementById("env_" + item.key);
+        if (el) el.value = item.secret ? "" : (env[item.key] || "");
+        const clr = document.getElementById("clear_" + item.key);
+        if (clr) clr.checked = false;
+        const badge = document.getElementById("badge_" + item.key);
+        if (badge && item.secret) {
+          const isSet = Boolean((state.secrets_set || {})[item.key]);
+          badge.style.display = "inline-flex";
+          badge.className = "pill " + (isSet ? "ok" : "warn");
+          badge.textContent = isSet ? "Задано" : "Не задано";
+        }
+      }
+
+      updateEnvDescriptionHint();
+
+      const lang = ((state.content && state.content.channel && state.content.channel.language) || "ru").toUpperCase();
+      document.getElementById("activeEnvPill").textContent = "Среда: " + (env.APP_ENV || "dev");
+      document.getElementById("activeShortsPill").textContent = "Shorts: " + (env.ENABLE_SHORTS !== "0" ? "ВКЛ" : "ВЫКЛ");
+      document.getElementById("activeLongPill").textContent = "Длинные: " + (env.ENABLE_LONG_VIDEOS !== "0" ? "ВКЛ" : "ВЫКЛ");
+      document.getElementById("activeLangPill").textContent = "Язык: " + lang;
+      document.getElementById("activePrivacyPill").textContent = "Доступ: " + (env.YOUTUBE_PRIVACY || "scheduled");
+
+      const matchingThemeNames = Object.entries(state.themes || {})
+        .filter(([, t]) => (t.format || "short") === activeStyleFmt)
+        .map(([n]) => n);
+      const activeForFmt = activeStyleFmt === "short" ? env.SHORTS_THEME : env.LONG_THEME;
+      const currentEdit = document.getElementById("themeNameInput").value.trim();
+      const selectedStyle = matchingThemeNames.includes(currentEdit)
+        ? currentEdit
+        : (matchingThemeNames.includes(activeForFmt) ? activeForFmt : matchingThemeNames[0]);
+      if (selectedStyle) loadThemeIntoForm(selectedStyle);
+
+      renderStyleCards(state.themes);
+      renderOverview(state);
+      renderContent(state.content);
+      renderPlan(state.last_plan);
+    }
+
+    function updateEnvDescriptionHint() {
+      const name = document.getElementById("env_APP_ENV").value;
+      const info = (appState && appState.environments && appState.environments[name]) || {};
+      document.getElementById("envDescHint").textContent = info.description || "";
+    }
+
+    async function saveEnv() {
+      const updates = {};
+      const clearSecrets = [];
+      for (const key of ENV_TEXT_IDS) {
+        updates[key] = document.getElementById("env_" + key).value;
+      }
+      for (const key of ENV_CHECKBOX_IDS) {
+        updates[key] = document.getElementById("env_" + key).checked ? "1" : "0";
+      }
+      updates.LONG_POST_DAYS = Array.from(selectedLongDays).join(",");
+
+      for (const item of SECRET_FIELDS) {
+        const val = document.getElementById("env_" + item.key).value;
+        updates[item.key] = val;
+        const clr = document.getElementById("clear_" + item.key);
+        if (clr && clr.checked) clearSecrets.push(item.key);
+      }
+
+      const next = await apiJson("/api/env", {
+        method: "POST",
+        body: JSON.stringify({ env: updates, clear_secrets: clearSecrets })
+      });
+      renderState(next);
+      showToast("Все настройки сохранены в .env");
+    }
+
+    async function saveTheme(applyToEnv = false) {
+      const name = document.getElementById("themeNameInput").value.trim();
+      const fmt = document.getElementById("themeFormat").value;
+      const payload = {
+        format: fmt,
+        description: document.getElementById("themeDescription").value.trim(),
+        subtitle_enabled: document.getElementById("themeSubtitleEnabled").checked,
+        font_name: document.getElementById("themeFontName").value.trim(),
+        font_size: Number(document.getElementById("themeFontSize").value),
+        text_fore_color: document.getElementById("themeForeHex").value.trim(),
+        stroke_color: document.getElementById("themeStrokeHex").value.trim(),
+        stroke_width: Number(document.getElementById("themeStrokeWidth").value),
+        subtitle_position: "custom",
+        custom_position: Number(document.getElementById("themeCustomPos").value),
+        subtitle_display_mode: document.getElementById("themeDisplayMode").value,
+        subtitle_animation: document.getElementById("themeAnimation").value,
+        voice_name: document.getElementById("themeVoiceName").value.trim(),
+        voice_rate: Number(document.getElementById("themeVoiceRate").value),
+        clip_duration: Number(document.getElementById("themeClipDuration").value),
+        bgm_type: document.getElementById("themeBgmType").value,
+        bgm_volume: Number(document.getElementById("themeBgmVolume").value),
+        transition_mode: "none"
+      };
+      const res = await apiJson("/api/themes", {
+        method: "POST",
+        body: JSON.stringify({ name, theme: payload })
+      });
+      appState.themes = res.themes;
+      activeStyleFmt = fmt;
+      if (applyToEnv) {
+        const envKey = fmt === "short" ? "SHORTS_THEME" : "LONG_THEME";
+        const envNext = await apiJson("/api/env", {
+          method: "POST",
+          body: JSON.stringify({ env: { [envKey]: name }, clear_secrets: [] })
+        });
+        renderState(envNext);
+        showToast(`Стиль "${name}" сохранён и сделан активным для ${fmt === "short" ? "Shorts" : "длинных видео"}`);
+      } else {
+        renderState(appState);
+        showToast(`Стиль "${name}" сохранён`);
+      }
+    }
+
+    function splitLines(id) {
+      return document.getElementById(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function splitCsv(id) {
+      return document.getElementById(id).value.split(/[,;\r\n]+/).map(s => s.trim()).filter(Boolean);
+    }
+
+    async function saveContent() {
+      const payload = {
+        channel: {
+          name: document.getElementById("ch_name").value.trim(),
+          handle: document.getElementById("ch_handle").value.trim(),
+          language: document.getElementById("ch_language").value,
+          niche: document.getElementById("ch_niche").value.trim(),
+          audience: document.getElementById("ch_audience").value.trim(),
+          tone: document.getElementById("ch_tone").value.trim(),
+          description_footer: document.getElementById("ch_footer").value.trim()
+        },
+        shorts: {
+          topics: splitLines("shortsTopics"),
+          hashtags: splitCsv("shortsHashtags"),
+          tags: splitCsv("shortsTags"),
+          fallback_scripts: draftShortScripts
+        },
+        long_videos: {
+          topics: splitLines("longTopics"),
+          hashtags: splitCsv("longHashtags"),
+          tags: splitCsv("longTags"),
+          fallback_scripts: draftLongScripts
+        }
+      };
+      const next = await apiJson("/api/content", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      renderState(next);
+      showToast("Паспорт канала и все сценарии сохранены в config/content.json");
+    }
+
+    async function applyPreset(presetKey) {
+      const next = await apiJson("/api/preset", {
+        method: "POST",
+        body: JSON.stringify({ preset: presetKey, switch_themes: true })
+      });
+      renderState(next);
+      showToast(`Загружен стартовый пакет (${presetKey.toUpperCase()}) и настроены стили под язык`);
+    }
+
+    async function runAction(action) {
+      const btns = document.querySelectorAll("[data-action]");
+      btns.forEach(b => { b.disabled = true; });
+      const consoleEl = document.getElementById("runConsole");
+      consoleEl.textContent = `Выполняется: python manage.py ${action}...`;
+      try {
+        const res = await apiJson("/api/run", {
+          method: "POST",
+          body: JSON.stringify({ action })
+        });
+        const out = [
+          `Команда: python manage.py ${action} (код возврата: ${res.returncode})`,
+          res.stdout ? "\n--- STDOUT ---\n" + res.stdout : "",
+          res.stderr ? "\n--- STDERR ---\n" + res.stderr : ""
+        ].join("");
+        consoleEl.textContent = out.trim();
+        if (!res.ok) document.getElementById("logDetails").open = true;
+        if (res.last_plan) {
+          appState.last_plan = res.last_plan;
+          renderPlan(res.last_plan);
+        }
+        showToast(res.ok ? `Готово: ${action}` : `Ошибка: ${action} (код ${res.returncode})`, res.ok);
+      } catch (err) {
+        consoleEl.textContent = "Ошибка запроса: " + err.message;
+        document.getElementById("logDetails").open = true;
+        showToast(err.message, false);
+      } finally {
+        btns.forEach(b => { b.disabled = false; });
+      }
+    }
+
+    function wireEvents() {
+      document.getElementById("uiThemeBtn").addEventListener("click", () => {
+        const curr = document.documentElement.getAttribute("data-theme") || "dark";
+        applyUiTheme(curr === "dark" ? "light" : "dark");
+      });
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll("[data-subtab]").forEach(btn => {
+        btn.addEventListener("click", () => switchContentSubtab(btn.dataset.subtab));
+      });
+
+      document.querySelectorAll("[data-stylefmt]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeStyleFmt = btn.dataset.stylefmt;
+          document.querySelectorAll("[data-stylefmt]").forEach(b => b.classList.toggle("active", b === btn));
+          if (appState) renderState(appState);
+        });
+      });
+
+      document.querySelectorAll(".voice-pick").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("themeVoiceName").value = btn.dataset.voice;
+        });
+      });
+
+      document.getElementById("env_APP_ENV").addEventListener("change", updateEnvDescriptionHint);
+
+      document.getElementById("themeForePicker").addEventListener("input", (e) => {
+        document.getElementById("themeForeHex").value = e.target.value.toUpperCase();
+        updatePreview();
+      });
+      document.getElementById("themeStrokePicker").addEventListener("input", (e) => {
+        document.getElementById("themeStrokeHex").value = e.target.value.toUpperCase();
+        updatePreview();
+      });
+      for (const id of [
+        "themeFormat", "themeSubtitleEnabled", "themeForeHex", "themeStrokeHex",
+        "themeFontSize", "themeStrokeWidth", "themeCustomPos"
+      ]) {
+        document.getElementById(id).addEventListener("input", updatePreview);
+        document.getElementById(id).addEventListener("change", updatePreview);
+      }
+
+      document.getElementById("saveFormatsBtn").addEventListener("click", () => saveEnv().catch(e => showToast(e.message, false)));
+      document.getElementById("saveEnvBtn").addEventListener("click", () => saveEnv().catch(e => showToast(e.message, false)));
+      document.getElementById("reloadStateBtn").addEventListener("click", async () => {
+        try {
+          renderState(await apiJson("/api/state"));
+          showToast("Настройки обновлены с диска");
+        } catch (e) {
+          showToast(e.message, false);
+        }
+      });
+
+      document.getElementById("saveThemeBtn").addEventListener("click", () => saveTheme(false).catch(e => showToast(e.message, false)));
+      document.getElementById("applyThemeEnvBtn").addEventListener("click", () => saveTheme(true).catch(e => showToast(e.message, false)));
+
+      document.getElementById("addShortScriptBtn").addEventListener("click", () => {
+        draftShortScripts.unshift({
+          title: "Новая короткая история Починим мир",
+          hook: "Что придумает Спарк для поломки в Лесной деревне?",
+          body: "Вместо 17 сложных шестерёнок Спарк берёт простую ветку-крючок, а Бруно в жёлтой каске аккуратно крепит дощечки с 1 глубоким вдохом.",
+          cta: "Сохраните историю и подпишитесь на канал.",
+          terms: "sunlit woodland workshop, wooden craft bench, forest creek bridge"
+        });
+        renderShortScriptsList();
+      });
+
+      document.getElementById("addLongScriptBtn").addEventListener("click", () => {
+        draftLongScripts.unshift({
+          title: "Новая серия Починим мир в Лесной деревне",
+          hook: "Утром в Лесной деревне четвёрка друзей — Спарк, Бруно, Бонни и Оли — сталкивается с новой задачкой, где доброе решение важнее спешки.",
+          thumbnail_text: "НОВАЯ СЕРИЯ ПОЧИНИМ МИР",
+          chapters: [
+            {
+              title: "Глава 1: Находка у полянки",
+              narration: "Панда Бонни в красной бандане и с золотым компасом находит поломку у лесной тропинки и зовёт друзей. Первым прилетает коричневый совёнок Оли в круглых очках и зелёном вязаном шарфе, чтобы осмотреть местность.",
+              terms: "sunlit forest trail, morning woodland meadow"
+            },
+            {
+              title: "Глава 2: Идея Спарк и помощь Бруно",
+              narration: "Ёжик Спарк с очками-авиаторами на лбу сначала придумывает огромную машину, но быстро находит простой способ, а бобёр Бруно в жёлтой каске с шестерёнкой и босыми лапами аккуратно помогает собрать всё вместе.",
+              terms: "wooden workshop tools, handmade wood craft"
+            },
+            {
+              title: "Глава 3: Дружный финал на полянке",
+              narration: "Когда всё готово, вся четвёрка героев радуется простому решению, делится зелёными яблоками из рюкзака Бонни и напоминает зрителям, что вместе можно починить что угодно без суеты.",
+              terms: "green apples picnic meadow, sunny forest clearing"
+            }
+          ],
+          cta: "Подпишитесь на @menderwood и напишите в комментариях любимого героя.",
+          terms: "sunlit woodland village, calm storybook forest"
+        });
+        renderLongScriptsList();
+      });
+
+      document.getElementById("saveContentTopBtn").addEventListener("click", () => saveContent().catch(e => showToast(e.message, false)));
+      document.getElementById("saveContentBottomBtn").addEventListener("click", () => saveContent().catch(e => showToast(e.message, false)));
+      document.getElementById("presetRuBtn").addEventListener("click", () => applyPreset("ru").catch(e => showToast(e.message, false)));
+      document.getElementById("presetEnBtn").addEventListener("click", () => applyPreset("en").catch(e => showToast(e.message, false)));
+
+      document.querySelectorAll("[data-action]").forEach(btn => {
+        btn.addEventListener("click", () => runAction(btn.dataset.action));
+      });
+    }
+
+    (async function init() {
+      applyUiTheme(localStorage.getItem("tubeflow_ui_theme") || "dark");
+      buildSecretsGrid();
+      wireEvents();
+      try {
+        renderState(await apiJson("/api/state"));
+      } catch (e) {
+        showToast("Не удалось загрузить состояние: " + e.message, false);
+      }
+    })();
+  </script>
+</body>
+</html>
