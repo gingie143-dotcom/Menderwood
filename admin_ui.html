@@ -1008,7 +1008,7 @@
                 Режим показа субтитров
                 <select id="themeDisplayMode">
                   <option value="word_by_word">word_by_word — пословно (для Shorts)</option>
-                  <option value="normal">normal — построчно (для длинных видео)</option>
+                  <option value="sentence">sentence — по предложениям (для длинных видео)</option>
                 </select>
               </label>
               <label class="field">
@@ -1637,7 +1637,8 @@
       document.getElementById("themeFontSize").value = t.font_size ?? (fmt === "short" ? 80 : 54);
       document.getElementById("themeStrokeWidth").value = t.stroke_width ?? 3.0;
       document.getElementById("themeCustomPos").value = t.custom_position ?? (fmt === "short" ? 62 : 82);
-      document.getElementById("themeDisplayMode").value = t.subtitle_display_mode || (fmt === "short" ? "word_by_word" : "normal");
+      const rawMode = (t.subtitle_display_mode || (fmt === "short" ? "word_by_word" : "sentence")).trim().toLowerCase();
+      document.getElementById("themeDisplayMode").value = rawMode === "normal" ? "sentence" : rawMode;
       document.getElementById("themeAnimation").value = t.subtitle_animation || (fmt === "short" ? "pop_spring" : "none");
       document.getElementById("themeFontName").value = t.font_name || "RussoOne-Regular.ttf";
       document.getElementById("themeVoiceName").value = t.voice_name || "ru-RU-DmitryNeural";

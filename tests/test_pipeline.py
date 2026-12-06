@@ -332,14 +332,78 @@ class MptConfigTests(unittest.TestCase):
             pipeline.ensure_mpt_config(cfg, long_theme, "16:9")
             ui = tomllib.loads((mpt / "config.toml").read_text(encoding="utf-8"))["ui"]
             self.assertEqual(ui["video_aspect_pexels"], "16:9")
+            self.assertEqual(ui["subtitle_display_mode"], "sentence")
             self.assertEqual(ui["bgm_type"], "random")
             self.assertTrue(ui["subtitle_enabled"])
+
+            legacy_long = pipeline.VideoTheme(format="long", subtitle_display_mode="normal")
+            pipeline.ensure_mpt_config(cfg, legacy_long, "16:9")
+            ui_legacy = tomllib.loads((mpt / "config.toml").read_text(encoding="utf-8"))["ui"]
+            self.assertEqual(ui_legacy["subtitle_display_mode"], "sentence")
 
             short_no_sub = pipeline.VideoTheme(format="short", subtitle_enabled=False)
             pipeline.ensure_mpt_config(cfg, short_no_sub, "9:16")
             ui2 = tomllib.loads((mpt / "config.toml").read_text(encoding="utf-8"))["ui"]
             self.assertEqual(ui2["video_aspect_pexels"], "9:16")
             self.assertFalse(ui2["subtitle_enabled"])
+
+    def test_render_with_mpt_retries_audio_failure_and_normalizes_display_mode(self):
+        with tempfile.TemporaryDirectory(prefix="tubeflow-mpt-retry-") as tmp:
+            tmp_path = Path(tmp)
+            mpt = tmp_path / "mpt"
+            mpt.mkdir()
+            (mpt / "cli.py").write_text("# stub\n", encoding="utf-8")
+            (mpt / "resource" / "fonts").mkdir(parents=True)
+            (mpt / "resource" / "fonts" / "RussoOne-Regular.ttf").write_bytes(b"0" * 12000)
+            (mpt / "resource" / "fonts" / "Anton-Regular.ttf").write_bytes(b"0" * 12000)
+            out_vid = tmp_path / "rendered.mp4"
+            out_vid.write_bytes(b"ftypmp42" + b"0" * 1024)
+
+            cfg = make_config(mpt_dir=mpt, pixabay_key="secret-pixabay-key")
+            theme = pipeline.VideoTheme(format="long", subtitle_display_mode="normal", voice_name="ru-RU-SvetlanaNeural")
+            script = {
+                "title": "Спокойная серия Починим мир в Лесной деревне",
+                "hook": "Доброе утро в Лесной деревне.",
+                "chapters": [{"title": "Глава", "narration": "Спарк и Бруно чинят скамейку.", "terms": "forest workshop"}],
+                "cta": "Подпишитесь на канал.",
+                "terms": "forest workshop, wooden bridge",
+            }
+            seen_commands: list[list[str]] = []
+
+            class FakeProc:
+                def __init__(self, stdout="", stderr="", returncode=0):
+                    self.stdout = stdout
+                    self.stderr = stderr
+                    self.returncode = returncode
+
+            def fake_run(cmd, **_kwargs):
+                seen_commands.append(cmd)
+                if len(seen_commands) < 3:
+                    return FakeProc(
+                        stdout="",
+                        stderr="stage: audio, error: failed to synthesize audio; verify the selected voice",
+                        returncode=1,
+                    )
+                return FakeProc(stdout=json.dumps({"result": {"state": "finished", "videos": [str(out_vid)]}}))
+
+            with (
+                patch.object(pipeline.subprocess, "run", side_effect=fake_run),
+                patch.object(pipeline.time, "sleep") as mock_sleep,
+                patch.object(pipeline, "verify_video", return_value={"duration": 125.0}),
+                patch.object(pipeline, "qa_render"),
+            ):
+                rendered = pipeline.render_with_mpt(cfg, "long", script, theme, language="ru")
+
+            self.assertEqual(rendered, out_vid)
+            self.assertEqual(len(seen_commands), 3)
+            self.assertEqual(mock_sleep.call_count, 2)
+            for cmd in seen_commands:
+                idx = cmd.index("--subtitle-display-mode")
+                self.assertEqual(cmd[idx + 1], "sentence")
+            v1 = seen_commands[0][seen_commands[0].index("--voice-name") + 1]
+            v3 = seen_commands[2][seen_commands[2].index("--voice-name") + 1]
+            self.assertEqual(v1, "ru-RU-SvetlanaNeural")
+            self.assertEqual(v3, "ru-RU-DmitryNeural")
 
     def test_ensure_mpt_config_prefers_pixabay_when_configured(self):
         with tempfile.TemporaryDirectory(prefix="tubeflow-mpt-px-") as tmp:

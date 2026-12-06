@@ -172,6 +172,18 @@ def default_short_theme() -> VideoTheme:
     return VideoTheme()
 
 
+def _normalize_subtitle_display_mode(value: Any, fallback: str = "sentence") -> str:
+    """Normalizes subtitle display mode to MoneyPrinterTurbo v1.3.10 CLI values ('sentence' or 'word_by_word')."""
+    raw = str(value or "").strip().lower()
+    if not raw or raw == "normal":
+        return "word_by_word" if fallback == "word_by_word" and not raw else "sentence"
+    if raw == "word_by_word":
+        return "word_by_word"
+    if raw == "sentence":
+        return "sentence"
+    return "word_by_word" if fallback == "word_by_word" else "sentence"
+
+
 def default_long_theme() -> VideoTheme:
     """Возвращает базовый стиль для горизонтальных длинных видео (16:9)."""
     return VideoTheme(
@@ -184,7 +196,7 @@ def default_long_theme() -> VideoTheme:
         stroke_width=2.5,
         subtitle_position="custom",
         custom_position=82.0,
-        subtitle_display_mode="normal",
+        subtitle_display_mode="sentence",
         subtitle_animation="none",
         voice_name="ru-RU-DmitryNeural",
         voice_rate=1.05,
@@ -242,6 +254,10 @@ def load_video_theme(
         sub_enabled = raw.get("subtitle_enabled", base.subtitle_enabled)
         if isinstance(sub_enabled, str):
             sub_enabled = parse_bool(sub_enabled, base.subtitle_enabled)
+        display_mode = _normalize_subtitle_display_mode(
+            raw.get("subtitle_display_mode", base.subtitle_display_mode),
+            base.subtitle_display_mode,
+        )
         return VideoTheme(
             format=fmt,
             description=str(raw.get("description", base.description)),
@@ -253,7 +269,7 @@ def load_video_theme(
             stroke_width=float(raw.get("stroke_width", base.stroke_width)),
             subtitle_position=str(raw.get("subtitle_position", base.subtitle_position)),
             custom_position=float(raw.get("custom_position", base.custom_position)),
-            subtitle_display_mode=str(raw.get("subtitle_display_mode", base.subtitle_display_mode)),
+            subtitle_display_mode=display_mode,
             subtitle_animation=str(raw.get("subtitle_animation", base.subtitle_animation)),
             voice_name=str(raw.get("voice_name", base.voice_name)),
             voice_rate=float(raw.get("voice_rate", base.voice_rate)),
@@ -1729,6 +1745,10 @@ def ensure_mpt_config(cfg: Config, theme: VideoTheme, aspect: str) -> None:
     if not (mpt / "cli.py").exists():
         raise ConfigError(f"MoneyPrinterTurbo not found at MPT_DIR ({mpt})")
 
+    display_mode = _normalize_subtitle_display_mode(
+        theme.subtitle_display_mode,
+        "word_by_word" if theme.format == "short" else "sentence",
+    )
     bgm_type = theme.bgm_type if theme.bgm_type in {"none", "random"} else "none"
     pexels_list = f"[{_toml_string(cfg.pexels_key)}]" if cfg.pexels_key else "[]"
     pixabay_list = f"[{_toml_string(cfg.pixabay_key)}]" if cfg.pixabay_key else "[]"
@@ -1749,7 +1769,7 @@ compute_type = "int8"
 
 [ui]
 subtitle_enabled = {str(bool(theme.subtitle_enabled)).lower()}
-subtitle_display_mode = {_toml_string(theme.subtitle_display_mode)}
+subtitle_display_mode = {_toml_string(display_mode)}
 subtitle_animation = {_toml_string(theme.subtitle_animation)}
 subtitle_position = {_toml_string(theme.subtitle_position)}
 custom_position = {theme.custom_position}
@@ -1894,6 +1914,29 @@ def qa_render(path: Path, duration: float, kind: str) -> None:
         print(f"  warning: {quality['silence_total']}s of {duration:.1f}s is silence")
 
 
+def _fallback_tts_voice(voice_name: str, language: str) -> str:
+    """Returns a fallback Edge-TTS voice for the given primary voice and language."""
+    if voice_name == "ru-RU-SvetlanaNeural":
+        return "ru-RU-DmitryNeural"
+    if voice_name == "ru-RU-DmitryNeural":
+        return "ru-RU-SvetlanaNeural"
+    if language == "ru":
+        return "ru-RU-DmitryNeural"
+    if voice_name == "en-US-GuyNeural":
+        return "en-US-AndrewNeural"
+    if voice_name == "en-US-AndrewNeural":
+        return "en-US-AriaNeural"
+    return "en-US-AriaNeural"
+
+
+def _is_tts_audio_error(err_msg: str) -> bool:
+    lower = err_msg.lower()
+    return any(
+        marker in lower
+        for marker in ("stage: audio", "failed_stage=audio", "failed at audio", "synthesize audio", "tts")
+    )
+
+
 def render_with_mpt(
     cfg: Config,
     kind: str,
@@ -1904,105 +1947,132 @@ def render_with_mpt(
     aspect = "9:16" if kind == "short" else "16:9"
     ensure_mpt_config(cfg, theme, aspect)
     source, _ = resolve_video_source(cfg)
-    task_id = str(uuid.uuid4())
+    display_mode = _normalize_subtitle_display_mode(
+        theme.subtitle_display_mode,
+        "word_by_word" if kind == "short" else "sentence",
+    )
     video_lang = "ru-RU" if language == "ru" else "en-US"
     terms = collect_video_terms(kind, script)
-
-    command = [
-        sys.executable,
-        "cli.py",
-        "--video-script",
-        full_script_text(kind, script),
-        "--video-terms",
-        terms,
-        "--video-language",
-        video_lang,
-        "--video-aspect",
-        aspect,
-        "--video-source",
-        source,
-        "--video-fit-mode",
-        "cover",
-        "--image-motion",
-        "zoom",
-        "--video-clip-duration",
-        str(theme.clip_duration),
-        "--voice-name",
-        theme.voice_name,
-        "--voice-rate",
-        str(theme.voice_rate),
-        "--bgm-type",
-        theme.bgm_type if theme.bgm_type in {"none", "random"} else "none",
-        "--bgm-volume",
-        str(theme.bgm_volume),
-        "--n-threads",
-        "4",
-        "--task-id",
-        task_id,
-    ]
-    if theme.transition_mode != "none":
-        command.extend(["--video-transition-mode", theme.transition_mode])
-    if theme.subtitle_enabled:
-        command.extend(
-            [
-                "--subtitle-enabled",
-                "--subtitle-display-mode",
-                theme.subtitle_display_mode,
-                "--subtitle-animation",
-                theme.subtitle_animation,
-                "--subtitle-position",
-                theme.subtitle_position,
-                "--custom-position",
-                str(theme.custom_position),
-                "--font-name",
-                theme.font_name,
-                "--font-size",
-                str(theme.font_size),
-                "--text-fore-color",
-                theme.text_fore_color,
-                "--stroke-color",
-                theme.stroke_color,
-                "--stroke-width",
-                str(theme.stroke_width),
-            ]
-        )
-
     timeout_sec = 1200 if kind == "short" else 3600
-    print(f"  rendering {kind} ({aspect}) with MoneyPrinterTurbo (task {task_id[:8]}...)")
+    voice_plan = [theme.voice_name, theme.voice_name, _fallback_tts_voice(theme.voice_name, language)]
+
     started = time.time()
-    try:
-        result = subprocess.run(
-            command,
-            cwd=str(cfg.mpt_dir),
-            capture_output=True,
-            text=True,
-            timeout=timeout_sec,
-            stdin=subprocess.DEVNULL,
+    task_result: Optional[dict[str, Any]] = None
+    for attempt_idx, voice_name in enumerate(voice_plan, start=1):
+        task_id = str(uuid.uuid4())
+        command = [
+            sys.executable,
+            "cli.py",
+            "--video-script",
+            full_script_text(kind, script),
+            "--video-terms",
+            terms,
+            "--video-language",
+            video_lang,
+            "--video-aspect",
+            aspect,
+            "--video-source",
+            source,
+            "--video-fit-mode",
+            "cover",
+            "--image-motion",
+            "zoom",
+            "--video-clip-duration",
+            str(theme.clip_duration),
+            "--voice-name",
+            voice_name,
+            "--voice-rate",
+            str(theme.voice_rate),
+            "--bgm-type",
+            theme.bgm_type if theme.bgm_type in {"none", "random"} else "none",
+            "--bgm-volume",
+            str(theme.bgm_volume),
+            "--n-threads",
+            "4",
+            "--task-id",
+            task_id,
+        ]
+        if theme.transition_mode != "none":
+            command.extend(["--video-transition-mode", theme.transition_mode])
+        if theme.subtitle_enabled:
+            command.extend(
+                [
+                    "--subtitle-enabled",
+                    "--subtitle-display-mode",
+                    display_mode,
+                    "--subtitle-animation",
+                    theme.subtitle_animation,
+                    "--subtitle-position",
+                    theme.subtitle_position,
+                    "--custom-position",
+                    str(theme.custom_position),
+                    "--font-name",
+                    theme.font_name,
+                    "--font-size",
+                    str(theme.font_size),
+                    "--text-fore-color",
+                    theme.text_fore_color,
+                    "--stroke-color",
+                    theme.stroke_color,
+                    "--stroke-width",
+                    str(theme.stroke_width),
+                ]
+            )
+
+        print(
+            f"  rendering {kind} ({aspect}) with MoneyPrinterTurbo "
+            f"(task {task_id[:8]}..., attempt {attempt_idx}/{len(voice_plan)}, voice={voice_name})"
         )
-    except subprocess.TimeoutExpired as exc:
-        raise RenderError(f"MoneyPrinterTurbo render timed out after {timeout_sec}s") from exc
-
-    stdout_lines = [line for line in (result.stdout or "").splitlines() if line.strip().startswith("{")]
-    payload: Optional[dict[str, Any]] = None
-    for line in reversed(stdout_lines):
         try:
-            candidate = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(candidate, dict):
-            payload = candidate
-            break
-    if payload is None:
-        tail = (result.stderr or result.stdout or "")[-400:].replace("\n", " ")
-        raise RenderError(f"MoneyPrinterTurbo returned no JSON result: {tail}")
+            result = subprocess.run(
+                command,
+                cwd=str(cfg.mpt_dir),
+                capture_output=True,
+                text=True,
+                timeout=timeout_sec,
+                stdin=subprocess.DEVNULL,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise RenderError(f"MoneyPrinterTurbo render timed out after {timeout_sec}s") from exc
 
-    task_result = payload.get("result") or {}
-    if not isinstance(task_result, dict):
-        raise RenderError("MoneyPrinterTurbo returned an unexpected result")
-    if str(task_result.get("state", "")).lower() == "failed" or task_result.get("error"):
-        stage = task_result.get("failed_stage") or "unknown"
-        error = str(task_result.get("error") or "unknown error")[:300]
-        raise RenderError(f"MoneyPrinterTurbo failed at {stage}: {error}")
+        stdout_lines = [line for line in (result.stdout or "").splitlines() if line.strip().startswith("{")]
+        payload: Optional[dict[str, Any]] = None
+        for line in reversed(stdout_lines):
+            try:
+                candidate = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(candidate, dict):
+                payload = candidate
+                break
+
+        err_msg = ""
+        if payload is None:
+            tail = (result.stderr or result.stdout or "")[-400:].replace("\n", " ")
+            err_msg = f"MoneyPrinterTurbo returned no JSON result: {tail}"
+        else:
+            raw_res = payload.get("result")
+            if not isinstance(raw_res, dict):
+                err_msg = "MoneyPrinterTurbo returned an unexpected result"
+            elif str(raw_res.get("state", "")).lower() == "failed" or raw_res.get("error"):
+                stage = raw_res.get("failed_stage") or "unknown"
+                error = str(raw_res.get("error") or "unknown error")[:300]
+                err_msg = f"MoneyPrinterTurbo failed at {stage}: {error}"
+            else:
+                task_result = raw_res
+
+        if err_msg:
+            if _is_tts_audio_error(err_msg) and attempt_idx < len(voice_plan):
+                print(
+                    f"  warning: TTS audio synthesis failed "
+                    f"(attempt {attempt_idx}/{len(voice_plan)}, voice={voice_name}); retrying..."
+                )
+                time.sleep(6 * attempt_idx)
+                continue
+            raise RenderError(err_msg)
+        break
+
+    assert task_result is not None
 
     videos = task_result.get("videos") or []
     if not videos:

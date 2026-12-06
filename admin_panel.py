@@ -410,9 +410,10 @@ def save_theme(name: str, payload: dict[str, Any], path: Optional[Path] = None) 
         "stroke_width": stroke_width,
         "subtitle_position": str(payload.get("subtitle_position") or "custom").strip() or "custom",
         "custom_position": custom_position,
-        "subtitle_display_mode": str(
-            payload.get("subtitle_display_mode") or ("word_by_word" if fmt == "short" else "normal")
-        ).strip(),
+        "subtitle_display_mode": pipeline._normalize_subtitle_display_mode(
+            payload.get("subtitle_display_mode"),
+            "word_by_word" if fmt == "short" else "sentence",
+        ),
         "subtitle_animation": str(
             payload.get("subtitle_animation") or ("pop_spring" if fmt == "short" else "none")
         ).strip(),
