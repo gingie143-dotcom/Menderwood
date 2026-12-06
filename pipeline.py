@@ -2048,7 +2048,8 @@ def render_with_mpt(
 
         err_msg = ""
         if payload is None:
-            tail = (result.stderr or result.stdout or "")[-400:].replace("\n", " ")
+            combined = "\n".join(part for part in (result.stdout or "", result.stderr or "") if part.strip())
+            tail = combined[-1200:].replace("\n", " ")
             err_msg = f"MoneyPrinterTurbo returned no JSON result: {tail}"
         else:
             raw_res = payload.get("result")
@@ -2063,9 +2064,10 @@ def render_with_mpt(
 
         if err_msg:
             if _is_tts_audio_error(err_msg) and attempt_idx < len(voice_plan):
+                snippet = err_msg[-350:]
                 print(
                     f"  warning: TTS audio synthesis failed "
-                    f"(attempt {attempt_idx}/{len(voice_plan)}, voice={voice_name}); retrying..."
+                    f"(attempt {attempt_idx}/{len(voice_plan)}, voice={voice_name}): {snippet}; retrying..."
                 )
                 time.sleep(6 * attempt_idx)
                 continue

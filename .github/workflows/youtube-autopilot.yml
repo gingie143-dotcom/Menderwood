@@ -207,6 +207,8 @@ jobs:
           git clone --depth 1 --branch v1.3.10 \
             https://github.com/harry0703/MoneyPrinterTurbo.git "$MPT_DIR"
           python -m pip install --quiet --disable-pip-version-check -r "$MPT_DIR/requirements.txt"
+          python -m pip install --quiet --disable-pip-version-check --upgrade edge-tts
+          python -c "import importlib.metadata; print('edge-tts', importlib.metadata.version('edge-tts'))"
           mkdir -p "$MPT_DIR/resource/fonts"
           curl -fsSL -o "$MPT_DIR/resource/fonts/RussoOne-Regular.ttf" \
             "https://github.com/google/fonts/raw/main/ofl/russoone/RussoOne-Regular.ttf"
