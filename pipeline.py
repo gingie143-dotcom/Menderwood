@@ -1931,6 +1931,8 @@ def _fallback_tts_voice(voice_name: str, language: str) -> str:
 
 def _is_tts_audio_error(err_msg: str) -> bool:
     lower = err_msg.lower()
+    if "modulenotfounderror" in lower or "importerror" in lower:
+        return False
     return any(
         marker in lower
         for marker in ("stage: audio", "failed_stage=audio", "failed at audio", "synthesize audio", "tts")
