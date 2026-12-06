@@ -1415,25 +1415,31 @@ def generate_short_script_llm(
     topic = cfg.override_topic.strip() or _choose_topic(shorts_cfg.get("topics") or [], avoid)
 
     system_prompt = (
-        f"You are an original YouTube Shorts scriptwriter for the animated series \"{channel_name}\" in {lang_label}.\n"
+        f"You are an in-universe storywriter for the animated series \"{channel_name}\" in {lang_label}.\n"
         f"Channel niche: {niche}. Audience: {audience}. Tone: {tone}.\n"
-        "Never use markdown, hashtags, emojis, URLs, angle brackets (< or >), or unrealistic guarantees.\n\n"
+        "Never use markdown, hashtags, emojis, URLs, angle brackets (< or >), or unrealistic guarantees.\n"
+        "IMPORTANT STORYTELLING RULE: NEVER open with parenting advice, 'tired of loud cartoons', "
+        "screen-time tips, or talking about the show from the outside. Jump straight inside Menderwood "
+        "Village with the heroes living a funny, lively, instructive mini-episode!\n\n"
         f"{canon_block}\n\n"
-        "Write ONE calm, low-stimulation YouTube Shorts story/episode script (spoken runtime 20-50 seconds) featuring our 4 fixed heroes in the sunlit woodland workshop village:\n"
-        "- title: catchy YouTube Shorts title in "
+        "Write ONE funny and heartwarming YouTube Shorts mini-episode (spoken runtime 20-50 seconds) starring 2-4 of our fixed heroes in action:\n"
+        "- title: catchy episode-style YouTube Shorts title in "
         f"{lang_label}, 15-85 characters.\n"
         "- hook: 4-14 words in "
-        f"{lang_label}, warm relatable observation or funny woodland moment in the first 2 seconds.\n"
+        f"{lang_label}, opening immediately inside the funny mishap or comical setup of the heroes in the first 2 seconds.\n"
         "- body: 22-65 words in "
-        f"{lang_label}. Keep the 4 heroes strictly on-model (do NOT invent new main heroes or swap their signature items). MUST contain one concrete element: a quoted hero phrase, a specific number, or an explicit contrast (instead / вместо).\n"
+        f"{lang_label}. Show the heroes' comedy traits in action (Spark's 17-gear machines, Bruno's rush/autonomous tail/chewing, "
+        "Bonnie's red button & panda roll, Ollie's foggy round glasses & stump lectures), keep them strictly on-model "
+        "(do NOT invent new main heroes or swap signature items), include a quick funny twist + warm moral, and MUST contain "
+        "one concrete element: a quoted hero line, a specific number, or an explicit contrast (instead / вместо).\n"
         "- cta: 3-14 words in "
-        f"{lang_label}, asking parents/viewers to save, subscribe, or comment.\n"
-        "- terms: 3-5 comma-separated ENGLISH Pexels stock video search phrases (2-4 words each, cozy forest/woodworking/nature/kids craft scenes).\n\n"
+        f"{lang_label}, playful episode CTA asking viewers which hero was funniest or to subscribe.\n"
+        "- terms: 3-5 comma-separated ENGLISH Pixabay stock video search phrases (2-4 words each, cozy forest/woodworking/nature/animals/craft scenes).\n\n"
         "Return ONLY valid JSON with exact keys: title, hook, body, cta, terms."
     )
     user_prompt = (
         f"Topic: {topic}.\nDo not reuse these titles:\n{avoid_text}\n"
-        "Keep sentence count <= 6 so voiceover flows gently without rush."
+        "Keep sentence count <= 6 so voiceover flows smoothly with lively comedic timing."
     )
     raw = _call_gemini_json(cfg, system_prompt, user_prompt, max_tokens=700)
     if not raw:
@@ -1468,20 +1474,22 @@ def generate_long_script_llm(
     topic = _choose_topic(long_cfg.get("topics") or [], avoid)
 
     system_prompt = (
-        f"You are an expert long-form YouTube scriptwriter for the children's animated series \"{channel_name}\" in {lang_label}.\n"
+        f"You are an expert in-universe storywriter for the children's animated series \"{channel_name}\" in {lang_label}.\n"
         f"Channel niche: {niche}. Audience: {audience}. Tone: {tone}.\n"
-        "Never use markdown, hashtags, emojis, URLs, angle brackets (< or >), or unrealistic guarantees.\n\n"
+        "Never use markdown, hashtags, emojis, URLs, angle brackets (< or >), or unrealistic guarantees.\n"
+        "IMPORTANT STORYTELLING RULE: NEVER include parenting lectures, screen-time advice, or 'play this at home with blocks' "
+        "instructions. Tell a pure, lively, funny and heartwarming cartoon episode inside Menderwood Village starring Spark, Bruno, Bonnie, and Ollie!\n\n"
         f"{canon_block}\n\n"
-        f"Write ONE structured long-form woodland story / episode script targeting ~{cfg.long_target_minutes} minutes (~{target_words} words total) with Bruno, Bonnie, Spark, and Ollie:\n"
-        f"- title: compelling searchable YouTube title in {lang_label}, 20-95 characters.\n"
+        f"Write ONE structured long-form cartoon episode targeting ~{cfg.long_target_minutes} minutes (~{target_words} words total) where Bruno, Bonnie, Spark, and Ollie solve a woodland workshop mishap through their funny comedic flaws and teamwork:\n"
+        f"- title: catchy story-episode YouTube title in {lang_label}, 20-95 characters.\n"
         f"- thumbnail_text: punchy 2-4 word headline in {lang_label} for the cover image (<= 40 characters).\n"
-        f"- hook: 15-45 words in {lang_label} opening the woodland problem and warm promise.\n"
-        f"- chapters: array of {chapter_count} objects, each with:\n"
+        f"- hook: 15-45 words in {lang_label} opening the comedic woodland problem right inside the village.\n"
+        f"- chapters: array of {chapter_count} objects progressing through setup -> funny hero chain-reaction -> comical mishap -> warm simple teamwork fix, each with:\n"
         f"  - title: chapter heading in {lang_label} (5-60 characters)\n"
-        f"  - narration: {words_per_chapter - 15}-{words_per_chapter + 35} words in {lang_label}, spoken calmly\n"
-        "  - terms: 2-3 comma-separated ENGLISH Pexels stock video search phrases (2-4 words each, forest/workshop/craft/family scenes)\n"
-        f"- cta: 8-35 words in {lang_label} inviting parents to share and subscribe.\n"
-        "- terms: 3-4 general ENGLISH Pexels search phrases.\n\n"
+        f"  - narration: {words_per_chapter - 15}-{words_per_chapter + 35} words in {lang_label}, lively storytelling with character dialogue and gags\n"
+        "  - terms: 2-3 comma-separated ENGLISH Pixabay stock video search phrases (2-4 words each, forest/workshop/nature/animal scenes)\n"
+        f"- cta: 8-35 words in {lang_label} inviting viewers to pick their favorite hero moment and subscribe.\n"
+        "- terms: 3-4 general ENGLISH Pixabay search phrases.\n\n"
         "Return ONLY valid JSON with keys: title, thumbnail_text, hook, chapters, cta, terms."
     )
     user_prompt = f"Topic: {topic}.\nDo not reuse these titles:\n{avoid_text}"
