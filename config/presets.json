@@ -282,225 +282,273 @@
       "name": "Menderwood",
       "handle": "@menderwood",
       "language": "en",
-      "niche": "calm, low-stimulation 3D animated STEM & SEL stories for ages 3-7 and parents featuring Spark, Bruno, Bonnie, and Ollie in Menderwood Workshop",
-      "audience": "parents, preschool teachers, and kids ages 3-7 seeking gentle screen time",
-      "tone": "warm, calm, PBS Kids and Tumble Leaf pacing, gentle visual humor, zero sensory overload",
-      "description_footer": "Follow @menderwood for calm 3D woodland STEM & SEL stories, printable emotion cards, and screen-free activity books."
+      "niche": "funny and heartwarming 3D animated stories of Menderwood starring Spark, Bruno, Bonnie, and Ollie in the sunlit woodland workshop village",
+      "audience": "kids ages 4-8 and families who love funny animal adventures, clever inventions, and gentle life lessons",
+      "tone": "lively, warm, playful in-universe cartoon narrator: comedic hero mishaps, short character dialogue, and a cheerful takeaway",
+      "description_footer": "Subscribe to @menderwood for new funny and heartwarming woodland stories with Spark, Bruno, Bonnie, and Ollie every week!"
     },
     "shorts": {
       "topics": [
-        "Spark the hedgehog inventor and the Mega-Button Syndrome",
-        "Bruno the beaver builder: hammer first, read blueprint later",
-        "Bonnie the panda explorer and the forbidden red button panda roll",
-        "Ollie the brown owl observer: fogged-up glasses and owl puff-ball",
-        "how the Menderwood crew fixed a squeaky wooden swing with pine oil",
-        "the runaway acorn wheel: Ollie's 12-step plan versus Bonnie's roll",
-        "the automatic baby-bird feeder built with Bruno's hat and Spark's string",
-        "Beaver Belly Breaths: a 3-count calm-down trick for frustrated builders",
-        "Owl Eyes I-Spy: spotting 3 quiet details in the room before bedtime",
-        "fixing the broken creek bridge through calm teamwork in Menderwood"
+        "Meet the Menderwood Crew: Spark, Bruno, Bonnie, and Ollie try to fix one wobbly mailbox",
+        "Spark builds a 17-gear pancake launcher just to flip one berry muffin",
+        "Bruno hammers a cozy squirrel house in 1 minute and forgets the front door",
+        "Bonnie tries not to poke Spark's glowing red button for 5 whole seconds",
+        "Ollie delivers a serious forest lecture to an empty mossy tree stump",
+        "The squeaky playground swing: Spark's giant windmill versus 1 drop of pine oil",
+        "The runaway acorn cart: Ollie's 12-step map versus Bonnie's tumbling Panda Roll",
+        "The sunflower seed fireworks inside Bruno's automatic bird feeder",
+        "Spark's brass goggles fog up right when Bonnie opens the picnic jam",
+        "Bruno's flat beaver tail slaps the glue bucket across the workshop",
+        "Ollie turns his head 180 degrees and puffs into an owl puff-ball over missing chalk",
+        "The Menderwood crew builds a crooked signpost that points four ways at once"
       ],
       "hashtags": [
         "#menderwood",
-        "#lowstimulation",
-        "#calmkids",
-        "#toddlerstem",
-        "#gentleparenting",
-        "#screenfreekids",
+        "#kidsstories",
+        "#animatedshorts",
+        "#funnystories",
+        "#woodlandfriends",
+        "#kidscartoon",
         "#Shorts"
       ],
       "tags": [
         "Menderwood",
-        "low stimulation kids show",
-        "calm toddler stories",
-        "preschool STEM",
-        "kids emotional regulation",
+        "funny kids stories",
+        "woodland cartoon",
+        "Spark Bruno Bonnie Ollie",
+        "animated stories for kids",
         "Shorts"
       ],
       "fallback_scripts": [
         {
-          "title": "Spark and the Mega-Button Syndrome in Menderwood",
-          "hook": "Tired of hyperactive kids shows that leave your toddler wired?",
-          "body": "Meet Spark the hedgehog inventor from Menderwood, wearing brass aviator goggles on her forehead, an olive vest, and brown lace-up boots. She always starts with a 17-gear mega-machine in her notebook until her quills puff up and she laughs: \"Okay, let us try a simpler way!\"",
-          "cta": "Save this for calm screen time and follow Menderwood.",
-          "terms": "sunlit woodland workshop, wooden toys craft, cozy family reading, child sketching notebook"
+          "title": "Meet the Menderwood Crew: 4 Friends and 1 Hilarious Fix",
+          "hook": "Four woodland builders tried fixing 1 tiny birdhouse, and chaos showed up first!",
+          "body": "In sunlit Menderwood, Spark the hedgehog flipped down her brass aviator goggles and wired a giant bubble buzzer instead of glue. Barefoot Bruno in his yellow hard hat hammered the roof crooked before checking the plan, while Bonnie the panda rolled right into the paint can in a flurry of snacks. Small brown owl Ollie adjusted his round bronze eyeglasses, puffed up like a feather pillow, and whispered, \"Wait, did anyone add a perch?\" One calm breath later, they rebuilt it together.",
+          "cta": "Which Menderwood hero made you laugh most? Subscribe to @menderwood for daily woodland stories!",
+          "terms": "woodland forest sunlight, hedgehog cute animal, panda bear funny, owl glasses nature, wooden birdhouse craft"
         },
         {
-          "title": "Bruno: Hammer First, Read Blueprint Later",
-          "hook": "Does your little builder rush straight in and get frustrated?",
-          "body": "That is Bruno, our tallest barefoot beaver in a yellow gear hard hat and royal-blue overalls. He builds at 100 mph, absentmindedly chews the exact piece he needed, and slaps his flat tail until 1 deep Beaver Belly Breath helps him reset and try again.",
-          "cta": "Comment what your kid loves building right now.",
-          "terms": "child stacking wooden blocks, woodworking bench forest, parent child calm play, wooden toys"
+          "title": "Spark Built a 17-Gear Machine Just to Fix One Tiny Bell",
+          "hook": "Why build a 17-gear machine just to fix 1 squeaky door chime?",
+          "body": "Ask Spark the hedgehog! Every time a tiny bell stops ringing in Menderwood, her quills puff like a dandelion, she drops her brass goggles over her nose, and bolts 17 whistling wooden gears onto the porch! Naturally, 1 pull launches acorns into Bonnie's snack basket and tangles Ollie's green knitted scarf. Bruno simply taps 1 loose bolt with his hammer, smiles, and says, \"Let's try a simpler way next time!\" Sometimes the easiest fix wins.",
+          "cta": "Drop a laugh if you overbuild things like Spark, and subscribe to @menderwood!",
+          "terms": "wooden gears workshop, hedgehog forest, ringing brass bell, woodland workshop tools, sunny forest cabin"
         },
         {
-          "title": "Bonnie and the Forbidden Red Button Panda Roll",
-          "hook": "POV: You tell a 4-year-old do not press that red button",
-          "body": "Meet Bonnie, our goggle-free panda explorer with a bright red neck bandana and a gold chest compass. Her curiosity moves faster than her brakes, launching her into a 1-second tactical panda roll through autumn leaves while still catching her crunchy green apple.",
-          "cta": "Tag a parent raising a fearless little Bonnie today.",
-          "terms": "autumn leaves forest path, crisp green apple, child backpack adventure, peaceful woodland"
+          "title": "Bruno Built a Squirrel House in 1 Minute and Forgot the Door",
+          "hook": "Bruno built a brand-new squirrel house in 1 minute, with 1 hilarious mistake!",
+          "body": "Bruno the tallest beaver loves hammering first and checking blueprints later. With his yellow hard hat tilted back and flat tail thumping, he nailed 4 oak walls and a shingled roof before Spark could unscrew 1 jar, until Mama Squirrel knocked on solid wood and Barefoot Bruno grinned, \"Okay, maybe doors go before curtains!\" Next time he measured twice instead.",
+          "cta": "Subscribe to @menderwood if you ever built something backward like Bruno!",
+          "terms": "beaver river nature, wooden birdhouse tree, squirrel forest acorn, carpenter hammer wood, cozy woodland village"
         },
         {
-          "title": "Ollie: Fogged-Up Round Glasses and Owl Puff-Ball",
-          "hook": "Gentle 3D humor works without flashing lights or screaming voices",
-          "body": "Walnut-brown owl Ollie wears round bronze eyeglasses right over his eyes and a bright green knitted scarf. He loves lecturing an empty tree stump until his glasses fog white, turns 180 degrees at a creak, and pops into an emergency fluff-ball instead of panicking.",
-          "cta": "Save Ollie's calm humor and subscribe for more stories.",
-          "terms": "brown owl woodland nature, cozy green knit scarf, child reading quietly, morning forest sun"
+          "title": "Bonnie vs. the Forbidden Red Button: 1 Second to Chaos",
+          "hook": "Spark labeled a glowing button Do Not Press, so guess who walked past?",
+          "body": "Bonnie the panda wears a bright red bandana and a shiny gold chest compass, yet her paws listen only to curiosity! One tiny poke lasted 1 second before Spark's berry sorter spun wild and tossed blueberries across the sunlit workshop floor. Dodging a rolling melon, Bonnie tucked into an instant Panda Roll and bowled Ollie straight into soft sawdust, giggling, \"Did that count as testing?\" Even clever inventions work better when you pause first.",
+          "cta": "Would you have poked that red button too? Subscribe to @menderwood for the next episode!",
+          "terms": "panda eating bamboo, red button machine, blueberries basket sunny, woodland clearing morning, funny cartoon animal"
         },
         {
-          "title": "The Squeaky Swing in Menderwood Workshop",
-          "hook": "Watch our four woodland friends solve a squeaky swing calmly",
-          "body": "Spark sketches a huge windmill instead of 1 drop of oil, Ollie lectures a log while his glasses steam up, and Bruno hammers 4 extra gears too fast. One tumble from Bonnie's paw-print backpack spills pine-cone oil, and the swing glides in peaceful silence.",
-          "cta": "Follow Menderwood to meet all four friends this week.",
-          "terms": "wooden swing forest trees, sunlit garden play, woodworking tools bench, calm kids outdoor"
+          "title": "Ollie Lectured an Empty Tree Stump for 5 Whole Minutes",
+          "hook": "Ollie adjusted his bronze eyeglasses and taught a brilliant lesson to nobody!",
+          "body": "As the smallest walnut-brown owl in Menderwood, Ollie loves turning his head 180 degrees to make sure his crew pays attention. Wrapped in his green knitted scarf, he spent 5 whole minutes explaining bridge math to a mossy tree stump while Bruno, Spark, and Bonnie tiptoed toward the berry bush! When his glasses fogged up and he asked, \"Are you writing this down, Bruno?\" only a butterfly blinked back before Ollie puffed into an Owl Puff-Ball.",
+          "cta": "Know a tiny professor like Ollie? Subscribe to @menderwood for more woodland laughs!",
+          "terms": "brown owl forest, tree stump moss, butterfly sunny meadow, wooden bridge forest, woodland study books"
         },
         {
-          "title": "The Runaway Acorn Wheel Rescue",
-          "hook": "Sometimes a playful shortcut beats a twelve-step rescue chart",
-          "body": "When a giant acorn wheel rolls off the berry cart, brown owl Ollie draws a 12-arrow map while the wheel drifts right past his feet. Panda Bonnie tumbles down the hill in 1 quick roll, blocks the wheel with her paw, and takes a happy apple bite.",
-          "cta": "Save this calm story for bedtime with your kids.",
-          "terms": "forest dirt trail sunlight, acorns autumn grass, toddler running nature, cozy treehouse woods"
+          "title": "The Squeaky Swing: Spark's Windmill vs. 1 Drop of Pine Oil",
+          "hook": "One squeaky swing drove Spark to build a windmill before trying 1 drop of oil!",
+          "body": "Every push on the park swing shrieked loud enough to rattle Ollie's bronze eyeglasses off his beak. Spark pulled her brass goggles down and bolted a flapping canvas windmill to drown out the noise, which blew Bruno's yellow hard hat straight into the creek! Bonnie calmly reached into her paw-print backpack, squeezed 1 single drop of pine oil onto the chain, and smiled, \"Hear that quiet breeze?\" Big problems often need tiny fixes instead.",
+          "cta": "Do you love clever little shortcuts? Subscribe to @menderwood for our next adventure!",
+          "terms": "playground swing forest, wooden windmill breeze, pine forest sunlight, shallow forest creek, sunny woodland park"
+        },
+        {
+          "title": "The Runaway Acorn Wheel: Ollie's 12-Step Map vs. Bonnie's Roll",
+          "hook": "Can Ollie's 12-step map beat Bonnie's tumbling Panda Roll downhill?",
+          "body": "When a giant acorn cart wheel broke loose toward Laughing Creek, Ollie unrolled a 12-step wind chart and called an urgent chalk meeting. Spark puffed her quills in alarm, while Bruno tried blocking the trail with 2 wooden planks instead of stepping beside it. Suddenly Bonnie cheered, \"Coming through!\" tucked her round panda shoulders, and bounced down the clover slope like a snowball, wedging neatly under the cart to stop it cleanly!",
+          "cta": "Pick Ollie's map or Bonnie's Panda Roll and subscribe to @menderwood!",
+          "terms": "acorns forest floor, wooden cart wheel, rolling green meadow, cute panda rolling, woodland creek path"
+        },
+        {
+          "title": "The Sunflower Seed Fireworks and Bruno's Accidental Tail Slap",
+          "hook": "When Bruno slapped the feeder lever, 500 seeds launched into the air like popcorn!",
+          "body": "Spark built the automatic feeder to drop 5 polite sunflower seeds whenever a tiny songbird landed on the porch perch. Unfortunately, Bruno chewed a maple twig beside the spring trigger just as his flat beaver tail gave a happy slap, turning the garden into golden seed fireworks! All 4 friends grabbed bowls while chirping birds turned the cleanup into a picnic, and Spark laughed, \"Guess squirrels love fireworks too!\" Teamwork turns bloopers into parties.",
+          "cta": "Laugh along with our Menderwood cleanup crew and subscribe to @menderwood!",
+          "terms": "bird feeder garden, sunflower seeds closeup, small songbird eating, wooden garden bench, sunny autumn forest"
         }
       ]
     },
     "long_videos": {
       "topics": [
-        "The Bridge Over Laughing Creek: full Menderwood pilot story",
-        "how Spark, Bruno, Bonnie, and Ollie fixed the squeaky swing and bird feeder",
-        "meet the four Menderwood friends: calm strengths and funny flaws",
-        "screen-free calm-down corner games: Beaver Belly Breaths and Owl Eyes I-Spy"
+        "The Bridge Over Laughing Creek: how 4 tiny builders saved Mrs. Duck's crossing",
+        "The Squeaky Swing and the Mystery of the Pine-Cone Oil bottle",
+        "The Great Acorn-Wheel Chase: Ollie's 12-Step Map against Bonnie's Panda Roll",
+        "The Automatic Baby-Bird Feeder and Bruno's Sunflower Seed Fireworks",
+        "The Day Bruno Hammered Himself Inside the Brand-New Squirrel House",
+        "Spark's Whispering Windmill and the Missing Workshop Blueprint",
+        "Ollie's Foggy Glasses and the Owl-Eyes Scavenger Hunt through Menderwood",
+        "Bonnie's Gold Compass Picnic and the Great Berry-Muffin Trade"
       ],
       "hashtags": [
         "#menderwood",
-        "#lowstimulation",
-        "#calmkids",
+        "#kidsstories",
         "#bedtimestories",
-        "#gentleparenting",
-        "#toddlerstem"
+        "#animatedseries",
+        "#woodlandfriends",
+        "#familycartoon"
       ],
       "tags": [
         "Menderwood",
         "Bridge Over Laughing Creek",
-        "low stimulation children story",
-        "calm bedtime video",
-        "preschool SEL",
-        "kids STEM stories"
+        "funny stories for kids",
+        "woodland animated stories",
+        "Spark Bruno Bonnie Ollie"
       ],
       "fallback_scripts": [
         {
-          "title": "The Bridge Over Laughing Creek — A Calm Menderwood Story",
-          "hook": "One bright morning in Menderwood Village, young panda Bonnie rolled her wooden wagon filled with crisp green apples toward Sunny Meadow. Right at Laughing Creek, she stopped because two wooden bridge planks had floated downstream.",
+          "title": "The Bridge Over Laughing Creek — A Full Menderwood Adventure",
+          "hook": "After a spring rainstorm washed 3 planks off the bridge over Laughing Creek, Grandma Turtle got stranded on the far bank with her warm berry pies, and all 4 Menderwood builders raced out to save suppertime.",
           "thumbnail_text": "BRIDGE OVER LAUGHING CREEK",
           "chapters": [
             {
-              "title": "Morning Trouble at Laughing Creek",
-              "narration": "Wearing her bright red bandana and round gold chest compass, goggle-free panda Bonnie dipped one bare paw tip near the cool creek water and realized she could not pull the heavy apple wagon alone. She took one calm breath and called her friends for help. First to arrive was little walnut-brown owl Ollie in his green knitted scarf and round bronze eyeglasses.",
-              "terms": "wooden creek bridge forest, sparkling forest stream, morning sunlight meadow"
+              "title": "The Missing Planks and Spark's Giant Plan",
+              "narration": "Sunlight sparkled over Laughing Creek, except where 3 wooden bridge boards had floated downstream during the night. Spark the hedgehog dropped her brass aviator goggles onto her nose, puffed her caramel quills wide, and announced she only needed 14 pulleys, 2 balloons, and a bicycle bell to fling logs across the water. Barefoot Bruno adjusted his yellow hard hat and lifted a hefty pine beam onto his shoulder, humming loudly without glancing once at the chalk blueprint sitting beside Ollie.",
+              "terms": "wooden bridge forest, forest stream sunlight, carpenter wood planks"
             },
             {
-              "title": "Ollie's Foggy Glasses and the Oak Branch",
-              "narration": "Ollie raised his brass spyglass and spotted both missing planks caught against a round creek stone, until a bright blue dragonfly stole his focus. His round glasses fogged completely white as he rotated his head 180 degrees to lecture a tree trunk. Bonnie gently wiped his lenses with her bandana, and Ollie happily pointed toward a sturdy hooked oak branch.",
-              "terms": "blue dragonfly creek rocks, moss tree branch woods, sunlight forest floor"
+              "title": "Ollie's Measuring Stick and Bonnie's Green Apple",
+              "narration": "Tiny brown owl Ollie spun his head almost all the way backward to frown through his round bronze eyeglasses. Wrapped snugly in his grass-green knitted scarf, he tapped the wet mud bank with a ruler and declared the gap exactly 3 beaver steps wide. Just as Spark wired a rope onto a crooked branch, Bonnie spotted a wild green apple across the stream, aimed with her gold chest compass, and nearly stepped onto Bruno's wet glue bucket instead of watching her paws.",
+              "terms": "brown owl forest, forest stream sunlight, green apple picnic"
             },
             {
-              "title": "Spark's Seventeen Gears and Bruno's Rush",
-              "narration": "Hedgehog inventor Spark rushed up in her olive pocketed vest and chunky brown boots. Her spiky quills puffed like a dandelion and her brass aviator goggles slipped onto her nose as she sketched a 17-gear mega-crane. Smiling, she flipped the page to draw a simple hooked stick instead. Tallest beaver Bruno arrived barefoot in his yellow gear hard hat and snapped a thin twig in his hurry.",
-              "terms": "spiral sketchbook pencil desk, woodworking bench tools, handmade oak craft"
+              "title": "One Tail Slap and a Giant Splash",
+              "narration": "Before Ollie could finish writing figure three on his clipboard, Bruno's flat cross-hatched tail accidentally slapped the catapult lever! Up flew Spark's bucket of spare pinecones, raining gently into the creek like miniature parachutes while Spark's brass goggles steamed over completely. Everyone froze for 2 quiet seconds, then Bonnie burst into giggles and puffed her cheeks out. Instead of arguing over who pulled the lever, Bruno took 2 slow Beaver Belly Breaths, let his shoulders drop, and grinned, \"Okay, let's check the blueprint together.\"",
+              "terms": "wooden bridge forest, pine cones forest, sunny woodland clearing"
             },
             {
-              "title": "Together We Can Fix Anything",
-              "narration": "Nobody scolded Bruno for rushing ahead. Ollie guided gently from the bank, Spark hooked both planks safely out of the creek, Bonnie held the wood steady, and Bruno hammered each board tight with pride. Soon a little bunny hopped across the sturdy bridge, and all four Menderwood friends shared crunchy green apples on the sunny grass.",
-              "terms": "sunny woodland meadow, green apples wooden basket, peaceful forest picnic"
+              "title": "Four Builders and Safe Crossing",
+              "narration": "Working side by side, Ollie measured each cedar board calmly while Bruno nailed clean joints without rushing ahead. Spark replaced her 14 pulleys with 4 sturdy wooden pegs and chuckled, \"Let's try a simpler way worked best after all!\" Bonnie carried snacks in her paw-print backpack and laid the final welcome mat just as Grandma Turtle waddled safely across with warm blackberry pies for everyone in Menderwood. Even crooked starts turn steady when 4 friends listen, laugh, and share the job.",
+              "terms": "wooden bridge forest, blackberry pie cozy, sunny woodland clearing"
             }
           ],
-          "cta": "Subscribe to Menderwood and comment which of our four woodland friends reminds you most of your little builder.",
-          "terms": "sunlit forest village, cozy wooden bridge, gentle storybook woodland"
+          "cta": "Which part made your family smile? Subscribe to @menderwood for next week's woodland episode with Spark, Bruno, Bonnie, and Ollie!",
+          "terms": "wooden bridge forest, forest stream sunlight, carpenter wood planks, brown owl forest, pine cones forest, sunny woodland clearing"
         },
         {
-          "title": "Squeaky Swings & Acorn Wheels: Simple Solutions in Menderwood",
-          "hook": "In Menderwood Workshop, every tiny breakdown turns into a gentle comedy without flashing lights or loud jump cuts. Join Spark, Bruno, Bonnie, and Ollie as they discover why simple answers almost always beat oversized gadgets.",
-          "thumbnail_text": "SIMPLE SOLUTIONS IN MENDERWOOD",
+          "title": "The Squeaky Swing and the Mystery of the Pine-Cone Oil",
+          "hook": "Every time a squirrel sat on the Menderwood oak swing, the rusty chain let out a shriek loud enough to wake sleepy butterflies 3 meadows away, sparking the crew's wildest over-engineered rescue yet.",
+          "thumbnail_text": "THE SQUEAKY SWING MYSTERY",
           "chapters": [
             {
-              "title": "The Squeaky Swing and Seventeen Levers",
-              "narration": "When the village wooden swing starts squeaking, Spark gets a spark of inspiration: her quills pop upright and she draws a giant windmill pulley system across three notebook pages. Meanwhile, brown owl Ollie in his round glasses explains friction to an empty log while barefoot beaver Bruno enthusiastically nails four extra wooden gears onto the swing post.",
-              "terms": "wooden garden swing trees, forest carpentry bench, cozy woodland workshop"
+              "title": "The Loudest Playground Squeak in Menderwood",
+              "narration": "Morning breeze drifted softly through the oak branches until baby squirrel Pip kicked his feet on the wooden swing. Creeeak-skreeonk echoed straight into the workshop window! Down slammed Bruno's wooden mallet onto a thumbtack, while little brown owl Ollie jumped so high his bronze eyeglasses tilted sideways on his beak. Bonnie covered her panda ears beneath her red bandana and laughed, \"Sounds like a grumpy trombone lives inside that chain!\" Something clearly needed gentle fixing right away.",
+              "terms": "playground swing forest, oak tree sunlight, squirrel branch forest"
             },
             {
-              "title": "Bonnie's Panda Roll and Pine-Cone Oil",
-              "narration": "Fearless panda Bonnie hops on for an immediate test drive and pokes the starter lever. The swing spins gently like a carousel, tumbling Bonnie into a soft pile of autumn leaves while Ollie puffs into a round brown feather ball. Out of Bonnie's paw-print backpack rolls a small jar of pine-cone oil, and one quiet dab from Bruno silences the squeak forever.",
-              "terms": "autumn leaves forest floor, pine cones nature trail, peaceful backyard swing"
+              "title": "Spark's Singing Windmill Contraption",
+              "narration": "Never one for tiny repairs, Spark the hedgehog pushed her brass goggles firmly over her eyes and rolled out a rattling cart of copper horns and pinwheels. Her caramel quills stood straight out as she explained her 9-step Musical Noise-Hider: whenever the swing squeaked, a giant canvas windmill would spin wooden flutes to cover the sound! Bruno eagerly hammered 6 wooden stakes into the clover lawn before asking why they were building a bandstand instead of fixing 1 iron ring.",
+              "terms": "wooden windmill breeze, workshop tools wood, hedgehog forest"
             },
             {
-              "title": "The Automatic Baby-Bird Feeder",
-              "narration": "The next morning, hungry baby birds wait by a tilted birdhouse. Spark designs a five-funnel seed catapult, only for Bruno to absentmindedly chew the main wooden prop down to toothpick size and accidentally slap the lever with his flat tail. Sunflower seeds rain softly onto the meadow as Ollie wakes up from a one-second owl power nap.",
-              "terms": "wooden birdhouse forest, sunflower seeds birds, sunny garden morning"
+              "title": "Windy Chaos Under the Oak Tree",
+              "narration": "At the count of 3, Spark yanked the starter cord and the giant canvas blades whirred like a bumblebee tornado! Up flew Ollie's clipboard, straight went Bruno's yellow hard hat sailing neatly into a berry bush, and Bonnie curled into an emergency Panda Roll to rescue her tea thermos. Covered in dandelion fluff, Spark wiped her goggles and sighed, \"Well, nobody hears the squeak now, mostly because nobody can sit on the swing!\"",
+              "terms": "sunny meadow breeze, berry bush forest, panda bear funny"
             },
             {
-              "title": "How Two Simple Pieces Saved Breakfast",
-              "narration": "Looking at the mess, the crew notices that Spark's loose backpack string and one clean wooden chute work smoothly without any catapults at all. One gentle tug fills the feeder evenly for the baby birds, proving that calm teamwork and simple ideas always win in Menderwood.",
-              "terms": "songbirds feeding wood, calm morning woodland, kids nature wooden crafts"
+              "title": "Bonnie's Backpack Holds One Quiet Drop",
+              "narration": "With the wind contraption switched off, Bonnie unzipped her terracotta paw-print backpack past crackers and trail maps, pulling out a tiny glass bottle of golden pine-cone oil. Just 1 careful drop onto the rusty hook silenced the chain completely. Ollie adjusted his green scarf and smiled, \"Quiet wings, quiet swings!\" Spark folded her brass goggles back onto her forehead with a grin, learning that listening first beats building 9 spinning trumpets every single morning.",
+              "terms": "playground swing forest, pine forest sunlight, oak tree sunlight"
             }
           ],
-          "cta": "Save this quiet episode for afternoon rest time and follow Menderwood for weekly gentle stories.",
-          "terms": "cozy woodland cabin, wooden kids crafts, warm golden forest light"
+          "cta": "Do you solve puzzles the big Spark way or the tiny Bonnie way? Subscribe to @menderwood for more cozy woodland adventures!",
+          "terms": "playground swing forest, oak tree sunlight, squirrel branch forest, wooden windmill breeze, hedgehog forest, pine forest sunlight"
         },
         {
-          "title": "Meet the Four Friends of Menderwood: Bruno, Bonnie, Spark & Ollie",
-          "hook": "Instead of fast-paced noise, Menderwood pairs gentle 5200K woodland storytelling with four relatable characters whose funny flaws are actually their strengths in disguise. Meet the whole workshop crew from tallest to shortest.",
-          "thumbnail_text": "MEET THE MENDERWOOD CREW",
+          "title": "The Great Acorn-Wheel Chase: Ollie's Plan vs. Bonnie's Roll",
+          "hook": "Bruno carved the grandest wooden acorn-cart wheel Menderwood had ever seen, right up until he leaned on the workbench for 1 snack break and sent the giant wheel bouncing down Blueberry Hill.",
+          "thumbnail_text": "RUNAWAY ACORN WHEEL CHASE",
           "chapters": [
             {
-              "title": "Bruno: Tallest Beaver Builder at 100 cm",
-              "narration": "Bruno is our tallest friend in his yellow hard hat with an orange 8-tooth gear emblem, royal-blue overalls, leather tool belt, flat cross-hatched tail, and bare padded beaver feet. His rush to help leads to crooked boards and chewed pencils, yet one Beaver Belly Breath turns his endless energy into dependable strength.",
-              "terms": "wooden builder tools belt, cozy carpenter table, stacking wood blocks"
+              "title": "One Hungry Lean and a Rolling Wheel",
+              "narration": "Barefoot Bruno wiped sawdust from his royal-blue overalls and beamed proudly at his freshly sanded oak wheel, wide as a wagon door. Just then Bonnie walked past waving warm cinnamon toast, and Bruno leaned backward to sniff the sweet air. That tiny nudge tipped the wheel off its block! Out the workshop door it rolled, gathering speed past the mailbox while Bruno chewed his last wood shaving in slow-motion disbelief, yelling, \"Wait for your axles!\"",
+              "terms": "wooden cart wheel, carpenter workshop sawdust, rolling green hill"
             },
             {
-              "title": "Bonnie: Fearless Panda Explorer at 95 cm",
-              "narration": "Bonnie has a clean round white panda forehead and round black ears, a bright red neck bandana, a round gold compass on her chest, and a paw-print backpack packed with snacks. She struggles to resist red buttons, yet her brave panda rolls often uncover creative shortcuts nobody else noticed.",
-              "terms": "green apples wooden crate, forest trail backpack, red bandana outdoor"
+              "title": "Ollie Unrolls a 12-Step Wind and Gravity Chart",
+              "narration": "Small walnut-brown owl Ollie swooped onto a birch fence post, flipped his round bronze eyeglasses steady, and unrolled 3 feet of graph paper stamped with wind arrows. \"According to slope angle four,\" Ollie lectured loudly while the wheel bounced over a pumpkin patch below, \"we must anchor 2 rope triangles at the mill pond!\" Nobody held a pencil except Ollie, because Spark was already strapping wooden springboards onto her brown boots while shouting, \"Catch it!\"",
+              "terms": "brown owl forest, rolling green hill, forest creek path"
             },
             {
-              "title": "Spark: Hedgehog Inventor at 85 cm",
-              "narration": "Spark wears brass aviator goggles pushed up on her forehead, an olive-green utility vest over a cream shirt, tan shorts, and chunky brown lace-up boots. Her Mega-Button Syndrome inspires wild seventeen-gear contraptions, but she always smiles, adjusts her goggles, and finds the simpler path.",
-              "terms": "sketchbook pencil wood desk, brass vintage goggles, sunlit craft table"
+              "title": "Bonnie Picks a Rounder Way Downhill",
+              "narration": "Midway down Blueberry Hill, Spark's springboards bounced her right into a giant pile of soft autumn leaves, leaving only her brass goggles peeking out like tiny headlights. Bruno swung his hammer at a passing bush trying to build a guardrail on the run. Seeing Laughing Creek getting closer fast, Bonnie checked her gold chest compass once, cheered \"Panda Roll ready!\" tucked her fuzzy round arms tight, and zoomed faster than any blueprint!",
+              "terms": "autumn leaves forest, cute panda rolling, woodland creek path"
             },
             {
-              "title": "Ollie: Thoughtful Brown Owl at 78 cm",
-              "narration": "Our smallest friend Ollie has warm walnut-brown feathers, large round dark-bronze eyeglasses over his eyes, a bright grass-green knitted scarf, and a clean brown leather vest with a rolled bedroll backpack. Even when his glasses fog up mid-lecture, his sharp owl eyes spot the tiny clue that saves the day.",
-              "terms": "green knitted scarf wood, round eyeglasses book, quiet forest tree"
+              "title": "A Soft Moss Cushion Saves the Picnic",
+              "narration": "Rolling past Spark's leaf pile and curving smoothly around Ollie's chalk markers, Bonnie popped back onto her paws beside a mossy willow log just 2 steps ahead of the wheel, guiding it gently into the soft bank. When Bruno jogged down carrying his hammer and Ollie fluttered up puffing from the flight, all 4 shared cinnamon toast inside the giant wheel rim itself. Even mismatched plans click together when friends race for the same finish line.",
+              "terms": "wooden cart wheel, sunny woodland picnic, willow tree creek"
             }
           ],
-          "cta": "Tell us in the comments which Menderwood hero is your child's favorite.",
-          "terms": "woodland treehouse village, warm morning sunlight forest, storybook nature"
+          "cta": "Who wins your race — Ollie's careful map or Bonnie's bouncy Panda Roll? Subscribe to @menderwood for weekly cartoon episodes!",
+          "terms": "wooden cart wheel, carpenter workshop sawdust, rolling green hill, brown owl forest, cute panda rolling, autumn leaves forest"
         },
         {
-          "title": "Screen-Free Calm-Down Games Inspired by Menderwood",
-          "hook": "When big toddler feelings hit before dinner or bedtime, telling a child to just calm down rarely helps. Try three playful, screen-free regulation games inspired directly by Bruno, Ollie, Spark, and Bonnie.",
-          "thumbnail_text": "CALM-DOWN CORNER GAMES",
+          "title": "The Automatic Baby-Bird Feeder and the Seed Fireworks",
+          "hook": "Mrs. Finch asked for a quiet porch feeder that dropped 5 neat sunflower seeds at a time, yet Spark, Bruno, Bonnie, and Ollie somehow invented Menderwood's first edible confetti cannon instead.",
+          "thumbnail_text": "SUNFLOWER SEED FIREWORKS",
           "chapters": [
             {
-              "title": "Bruno's Beaver Belly Breaths",
-              "narration": "When a block tower tumbles, invite your child to lie down or sit tall like Bruno and place one wooden block or plush toy gently on their belly. Breathe in slowly for three counts to float the block upward, then breathe out softly for three counts so the toy settles back down like a calm forest river.",
-              "terms": "parent child breathing game, wooden blocks nursery, peaceful home floor"
+              "title": "Mrs. Finch's Polite Porch Request",
+              "narration": "Spring chirping filled Menderwood Village when Mama Finch perched on the workshop rail with 3 hungry baby chicks flapping behind her. All she wanted was 1 simple wooden seed box that wouldn't scare tiny wings when they landed. Spark lifted her brass goggles high on her forehead and promised precision engineering, while Ollie adjusted his green knitted scarf and wrote down exact bird weights so every feather felt safe and welcome at snack time.",
+              "terms": "small songbird branch, wooden birdhouse garden, hedgehog forest"
             },
             {
-              "title": "Ollie's Owl Eyes I-Spy Grounding",
-              "narration": "Just like brown owl Ollie spotting quiet clues in the woods, kids can curl both hands into gentle binoculars around their eyes. Ask them to name three calm things right where they sit: one green object, one soft texture, and one quiet background sound outside the window.",
-              "terms": "child hands binoculars play, quiet sunny room, peaceful window nature"
+              "title": "Too Many Springs Inside One Cedar Box",
+              "narration": "Before Bruno even fetched cedar boards, Spark tucked 6 brass coil springs, 2 wooden paddles, and a silver bell timer inside the little feeder hopper. \"Five tidy seeds per chirp!\" Spark beamed while screwing the hatch tight. Barefoot Bruno sat beside the workbench absentmindedly nibbling a birch twig while Bonnie poured 500 striped sunflower seeds into the top funnel, sneaking just 3 crunchy seeds into her pocket for later trail snacks.",
+              "terms": "sunflower seeds closeup, bird feeder garden, workshop tools wood"
             },
             {
-              "title": "Five-Block Slow Stack With Spark",
-              "narration": "Spark reminds young builders that steady hands beat fast machines. Challenge your toddler to stack five wooden blocks as silently as possible so they do not startle sleepy woodland birds. Taking ten seconds per block trains patience and body awareness without any screens.",
-              "terms": "toddler stacking wood blocks, calm desk lamp light, wooden toys kids"
+              "title": "One Happy Beaver Tail Slap",
+              "narration": "When Mama Finch hopped gently onto the perch to test the balance, Spark held her breath and Ollie pressed his bronze eyeglasses closer to watch. Everything stayed calm for 3 seconds until Bruno spotted a plump acorn cake Bonnie held out and slapped his flat cross-hatched tail happily against the table! Sproing! All 6 hidden springs fired at once, launching a sparkling golden fountain of sunflower seeds high above Menderwood like summertime fireworks!",
+              "terms": "beaver river nature, sunflower seeds closeup, golden sunlight garden"
             },
             {
-              "title": "Bonnie's Bedtime Snack Gratitude",
-              "narration": "After cleaning up the workshop, Bonnie shares one crunchy green apple and names a bright moment from the afternoon. Before lights out, ask your child to share one thing they tried fixing or one friend they helped today, closing the evening with warmth and connection.",
-              "terms": "bedtime story parent child, warm bedroom lamp, peaceful evening family"
+              "title": "Out Come the Springs, In Come the Chicks",
+              "narration": "Seeds rained softly onto Bruno's yellow hard hat and nestled inside Ollie's owl feathers, turning him into a round seeded Puff-Ball while everyone laughed until their sides hurt. Spark unlatched 5 of the 6 springs right away, leaving 1 gentle wooden tilt-spoon that poured 5 neat seeds without bouncing a single feather. All 3 chicks chirped a joyful thank-you song while the Menderwood builders swept seeds into a picnic bowl for the squirrels.",
+              "terms": "bird feeder garden, small songbird branch, sunny autumn forest"
             }
           ],
-          "cta": "Save these calm-down corner tools for tonight and subscribe to Menderwood for more gentle family ideas.",
-          "terms": "calm family home evening, wooden kids toys, cozy bedtime routine"
+          "cta": "Have your plans ever popped like seed fireworks? Tell us in your family watch-along and subscribe to @menderwood!",
+          "terms": "small songbird branch, bird feeder garden, sunflower seeds closeup, wooden birdhouse garden, beaver river nature, sunny autumn forest"
+        },
+        {
+          "title": "The Day Bruno Built Himself Inside the Brand-New Squirrel House",
+          "hook": "Bruno boasted he could hammer the coziest new squirrel cottage in Menderwood before lunchtime tea, only for the crew to discover a giant beaver grinning through an attic window with zero doors below.",
+          "thumbnail_text": "BRUNO FORGOT THE DOOR",
+          "chapters": [
+            {
+              "title": "Hammer First, Check the Chalk Blueprint Later",
+              "narration": "On a bright Tuesday morning, Bruno picked up his favorite wooden mallet, tilted his yellow hard hat over his brow, and declared this squirrel cottage would break every Menderwood speed record. Ollie held up the rolled parchment plan while pointing to the square doorway sketch in blue chalk. \"Notice step one is the front frame!\" Ollie called cleanly through his bronze eyeglasses, though Bruno was already marching toward the oak stack humming loudly.",
+              "terms": "wooden cabin craft, carpenter hammer wood, blue sky forest"
+            },
+            {
+              "title": "Four Solid Walls and a Tiny Surprise",
+              "narration": "Whack-whack-zip! Barefoot Bruno stood right in the middle of the cedar floor framing 4 sturdy walls upward around his own royal-blue overalls while singing about acorn stew. Spark arrived holding her brass goggles steady to fit a skylight hinge, only pausing when Bonnie tapped her paw against smooth solid planks all the way around the cottage. Not 1 doorstep, not 1 latch, just 4 window frames too small for big beaver shoulders!",
+              "terms": "squirrel forest acorn, wooden cabin craft, sunny woodland clearing"
+            },
+            {
+              "title": "Tea Delivery Through the Attic Window",
+              "narration": "\"Wait a minute, where did the front porch go?\" Bruno echoed from inside like a turtle inside an oak shell! Spark puffed her quills while drawing 8 plans to saw a sliding trapdoor roof with mini pulleys. Meanwhile Bonnie unpacked warm tea cups from her paw-print backpack and handed Bruno 2 berry biscuits straight through the round attic gable, laughing, \"Room service works fine from up here if you plan on staying!\"",
+              "terms": "tea picnic forest, panda bear funny, wooden cabin craft"
+            },
+            {
+              "title": "Measuring Twice Brings Everyone Home",
+              "narration": "Ollie chuckled softly, adjusted his green scarf, and slid the chalk blueprint right through the window onto Bruno's lap. Together, Spark marked the exact doorway line from outside while Bruno calmly sawed open a neat arched front door with his own hands, stepping out onto the sunny grass with a proud bow. Even the fastest builder in Menderwood learns that 1 minute of looking saves 10 minutes of crawling through the roof!",
+              "terms": "squirrel forest acorn, carpenter hammer wood, sunny woodland clearing"
+            }
+          ],
+          "cta": "Would you pass berry biscuits through the attic window too? Subscribe to @menderwood for new Menderwood stories every week!",
+          "terms": "wooden cabin craft, carpenter hammer wood, squirrel forest acorn, tea picnic forest, sunny woodland clearing, panda bear funny"
         }
       ]
     }

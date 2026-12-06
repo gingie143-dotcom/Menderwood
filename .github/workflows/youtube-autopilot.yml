@@ -236,8 +236,8 @@ jobs:
           SHORTS_POST_TIMES: ${{ vars.SHORTS_POST_TIMES || '11:00,15:00,19:00' }}
           LONG_POST_DAYS: ${{ vars.LONG_POST_DAYS || 'mon,wed,fri' }}
           LONG_POST_TIMES: ${{ vars.LONG_POST_TIMES || '18:00' }}
-          SHORTS_THEME: ${{ vars.SHORTS_THEME || 'shorts_bold' }}
-          LONG_THEME: ${{ vars.LONG_THEME || 'long_cinema' }}
+          SHORTS_THEME: ${{ vars.SHORTS_THEME || 'shorts_en_classic' }}
+          LONG_THEME: ${{ vars.LONG_THEME || 'long_en_studio' }}
           LONG_TARGET_MINUTES: ${{ vars.LONG_TARGET_MINUTES || '3' }}
           GENERATE_THUMBNAILS: ${{ vars.GENERATE_THUMBNAILS || '1' }}
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY || 'scheduled' }}
