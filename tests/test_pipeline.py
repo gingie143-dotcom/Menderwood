@@ -382,7 +382,7 @@ class MptConfigTests(unittest.TestCase):
 
             def fake_run(cmd, **_kwargs):
                 seen_commands.append(cmd)
-                if len(seen_commands) < 3:
+                if len(seen_commands) == 1:
                     return FakeProc(
                         stdout="",
                         stderr="stage: audio, error: failed to synthesize audio; verify the selected voice",
@@ -399,15 +399,81 @@ class MptConfigTests(unittest.TestCase):
                 rendered = pipeline.render_with_mpt(cfg, "long", script, theme, language="ru")
 
             self.assertEqual(rendered, out_vid)
-            self.assertEqual(len(seen_commands), 3)
-            self.assertEqual(mock_sleep.call_count, 2)
+            self.assertEqual(len(seen_commands), 2)
+            self.assertEqual(mock_sleep.call_count, 1)
             for cmd in seen_commands:
                 idx = cmd.index("--subtitle-display-mode")
                 self.assertEqual(cmd[idx + 1], "sentence")
             v1 = seen_commands[0][seen_commands[0].index("--voice-name") + 1]
-            v3 = seen_commands[2][seen_commands[2].index("--voice-name") + 1]
+            v2 = seen_commands[1][seen_commands[1].index("--voice-name") + 1]
             self.assertEqual(v1, "ru-RU-SvetlanaNeural")
-            self.assertEqual(v3, "ru-RU-DmitryNeural")
+            self.assertEqual(v2, "ru-RU-DmitryNeural")
+
+    def test_render_with_mpt_falls_back_to_gtts_custom_audio_file(self):
+        with tempfile.TemporaryDirectory(prefix="tubeflow-mpt-gtts-") as tmp:
+            tmp_path = Path(tmp)
+            mpt = tmp_path / "mpt"
+            mpt.mkdir()
+            (mpt / "cli.py").write_text("# stub\n", encoding="utf-8")
+            (mpt / "resource" / "fonts").mkdir(parents=True)
+            (mpt / "resource" / "fonts" / "RussoOne-Regular.ttf").write_bytes(b"0" * 12000)
+            (mpt / "resource" / "fonts" / "Anton-Regular.ttf").write_bytes(b"0" * 12000)
+            out_vid = tmp_path / "rendered_gtts.mp4"
+            out_vid.write_bytes(b"ftypmp42" + b"0" * 1024)
+
+            cfg = make_config(mpt_dir=mpt, output_dir=tmp_path / "out", pixabay_key="secret-pixabay-key")
+            theme = pipeline.VideoTheme(format="long", subtitle_display_mode="sentence", voice_name="ru-RU-SvetlanaNeural")
+            script = {
+                "title": "Спокойная серия Починим мир в Лесной деревне",
+                "hook": "Доброе утро в Лесной деревне.",
+                "chapters": [{"title": "Глава", "narration": "Спарк и Бруно чинят скамейку.", "terms": "forest workshop"}],
+                "cta": "Подпишитесь на канал.",
+                "terms": "forest workshop, wooden bridge",
+            }
+            seen_commands: list[list[str]] = []
+            seen_providers: list[str] = []
+
+            class FakeProc:
+                def __init__(self, stdout="", stderr="", returncode=0):
+                    self.stdout = stdout
+                    self.stderr = stderr
+                    self.returncode = returncode
+
+            def fake_run(cmd, **_kwargs):
+                seen_commands.append(cmd)
+                app_cfg = tomllib.loads((mpt / "config.toml").read_text(encoding="utf-8"))["app"]
+                seen_providers.append(app_cfg.get("subtitle_provider", ""))
+                if "--custom-audio-file" in cmd:
+                    return FakeProc(stdout=json.dumps({"result": {"state": "finished", "videos": [str(out_vid)]}}))
+                return FakeProc(
+                    stdout="",
+                    stderr="stage: audio, error: failed to synthesize audio; No audio was received.",
+                    returncode=1,
+                )
+
+            def fake_gtts(_text, _language, out_path):
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_bytes(b"ID3" + b"0" * 2048)
+                return out_path
+
+            with (
+                patch.object(pipeline.subprocess, "run", side_effect=fake_run),
+                patch.object(pipeline, "_synthesize_fallback_audio_gtts", side_effect=fake_gtts) as mock_gtts,
+                patch.object(pipeline.time, "sleep"),
+                patch.object(pipeline, "verify_video", return_value={"duration": 125.0}),
+                patch.object(pipeline, "qa_render"),
+            ):
+                rendered = pipeline.render_with_mpt(cfg, "long", script, theme, language="ru")
+
+            self.assertEqual(rendered, out_vid)
+            self.assertEqual(mock_gtts.call_count, 1)
+            self.assertEqual(len(seen_commands), 3)
+            self.assertEqual(seen_providers, ["edge", "edge", "whisper"])
+            custom_cmd = seen_commands[2]
+            self.assertIn("--custom-audio-file", custom_cmd)
+            self.assertEqual(custom_cmd[custom_cmd.index("--voice-name") + 1], "no-voice")
+            audio_arg = Path(custom_cmd[custom_cmd.index("--custom-audio-file") + 1])
+            self.assertFalse(audio_arg.exists())
 
     def test_ensure_mpt_config_prefers_pixabay_when_configured(self):
         with tempfile.TemporaryDirectory(prefix="tubeflow-mpt-px-") as tmp:

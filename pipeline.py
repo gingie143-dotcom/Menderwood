@@ -1736,7 +1736,13 @@ def _ensure_font_file(mpt: Path, font_name: str, fallback_font_path: str) -> Non
             shutil.copy(fallback, target)
 
 
-def ensure_mpt_config(cfg: Config, theme: VideoTheme, aspect: str) -> None:
+def ensure_mpt_config(
+    cfg: Config,
+    theme: VideoTheme,
+    aspect: str,
+    *,
+    subtitle_provider: str = "edge",
+) -> None:
     """Генерирует mpt/config.toml под заданный формат (9:16 или 16:9) и тему."""
     source, stock_key = resolve_video_source(cfg)
     if not stock_key:
@@ -1760,6 +1766,7 @@ listen_port = 8080
 video_source = {_toml_string(source)}
 pexels_api_keys = {pexels_list}
 pixabay_api_keys = {pixabay_list}
+subtitle_provider = {_toml_string(subtitle_provider)}
 video_codec = "libx264"
 
 [whisper]
@@ -1939,6 +1946,153 @@ def _is_tts_audio_error(err_msg: str) -> bool:
     )
 
 
+def _synthesize_fallback_audio_gtts(text: str, language: str, out_path: Path) -> Optional[Path]:
+    """Synthesizes voiceover MP3 via gTTS as a fallback when Microsoft Edge-TTS blocks requests."""
+    try:
+        from gtts import gTTS  # type: ignore[import-not-found]
+    except Exception as exc:  # noqa: BLE001
+        print(f"  warning: gTTS fallback unavailable ({type(exc).__name__})")
+        return None
+    lang_code = "ru" if str(language).lower().startswith("ru") else "en"
+    try:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        tts = gTTS(text=text, lang=lang_code, slow=False)
+        tts.save(str(out_path))
+        if not out_path.is_file() or out_path.stat().st_size <= 1000:
+            print("  warning: gTTS fallback produced an empty or too-small audio file")
+            out_path.unlink(missing_ok=True)
+            return None
+        return out_path
+    except Exception as exc:  # noqa: BLE001
+        print(f"  warning: gTTS fallback failed ({type(exc).__name__}: {exc})")
+        out_path.unlink(missing_ok=True)
+        return None
+
+
+def _build_mpt_command(
+    *,
+    script_text: str,
+    terms: str,
+    video_lang: str,
+    aspect: str,
+    source: str,
+    theme: VideoTheme,
+    display_mode: str,
+    task_id: str,
+    voice_name: str,
+    custom_audio_file: Optional[Path] = None,
+) -> list[str]:
+    command = [
+        sys.executable,
+        "cli.py",
+        "--video-script",
+        script_text,
+        "--video-terms",
+        terms,
+        "--video-language",
+        video_lang,
+        "--video-aspect",
+        aspect,
+        "--video-source",
+        source,
+        "--video-fit-mode",
+        "cover",
+        "--image-motion",
+        "zoom",
+        "--video-clip-duration",
+        str(theme.clip_duration),
+        "--bgm-type",
+        theme.bgm_type if theme.bgm_type in {"none", "random"} else "none",
+        "--bgm-volume",
+        str(theme.bgm_volume),
+        "--n-threads",
+        "4",
+        "--task-id",
+        task_id,
+    ]
+    if custom_audio_file is not None:
+        command.extend(
+            [
+                "--voice-name",
+                "no-voice",
+                "--custom-audio-file",
+                str(custom_audio_file.resolve()),
+            ]
+        )
+    else:
+        command.extend(["--voice-name", voice_name, "--voice-rate", str(theme.voice_rate)])
+    if theme.transition_mode != "none":
+        command.extend(["--video-transition-mode", theme.transition_mode])
+    if theme.subtitle_enabled:
+        command.extend(
+            [
+                "--subtitle-enabled",
+                "--subtitle-display-mode",
+                display_mode,
+                "--subtitle-animation",
+                theme.subtitle_animation,
+                "--subtitle-position",
+                theme.subtitle_position,
+                "--custom-position",
+                str(theme.custom_position),
+                "--font-name",
+                theme.font_name,
+                "--font-size",
+                str(theme.font_size),
+                "--text-fore-color",
+                theme.text_fore_color,
+                "--stroke-color",
+                theme.stroke_color,
+                "--stroke-width",
+                str(theme.stroke_width),
+            ]
+        )
+    return command
+
+
+def _run_mpt_cli(
+    cfg: Config,
+    command: list[str],
+    timeout_sec: int,
+) -> tuple[Optional[dict[str, Any]], str]:
+    try:
+        result = subprocess.run(
+            command,
+            cwd=str(cfg.mpt_dir),
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+            stdin=subprocess.DEVNULL,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RenderError(f"MoneyPrinterTurbo render timed out after {timeout_sec}s") from exc
+
+    stdout_lines = [line for line in (result.stdout or "").splitlines() if line.strip().startswith("{")]
+    payload: Optional[dict[str, Any]] = None
+    for line in reversed(stdout_lines):
+        try:
+            candidate = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(candidate, dict):
+            payload = candidate
+            break
+
+    if payload is None:
+        combined = "\n".join(part for part in (result.stdout or "", result.stderr or "") if part.strip())
+        tail = combined[-1200:].replace("\n", " ")
+        return None, f"MoneyPrinterTurbo returned no JSON result: {tail}"
+
+    raw_res = payload.get("result")
+    if not isinstance(raw_res, dict):
+        return None, "MoneyPrinterTurbo returned an unexpected result"
+    if str(raw_res.get("state", "")).lower() == "failed" or raw_res.get("error"):
+        stage = raw_res.get("failed_stage") or "unknown"
+        error = str(raw_res.get("error") or "unknown error")[:300]
+        return None, f"MoneyPrinterTurbo failed at {stage}: {error}"
+    return raw_res, ""
+
+
 def render_with_mpt(
     cfg: Config,
     kind: str,
@@ -1947,136 +2101,86 @@ def render_with_mpt(
     language: str = "ru",
 ) -> Path:
     aspect = "9:16" if kind == "short" else "16:9"
-    ensure_mpt_config(cfg, theme, aspect)
+    ensure_mpt_config(cfg, theme, aspect, subtitle_provider="edge")
     source, _ = resolve_video_source(cfg)
     display_mode = _normalize_subtitle_display_mode(
         theme.subtitle_display_mode,
         "word_by_word" if kind == "short" else "sentence",
     )
     video_lang = "ru-RU" if language == "ru" else "en-US"
+    script_text = full_script_text(kind, script)
     terms = collect_video_terms(kind, script)
     timeout_sec = 1200 if kind == "short" else 3600
-    voice_plan = [theme.voice_name, theme.voice_name, _fallback_tts_voice(theme.voice_name, language)]
+    voice_plan = [theme.voice_name, _fallback_tts_voice(theme.voice_name, language)]
 
     started = time.time()
     task_result: Optional[dict[str, Any]] = None
-    for attempt_idx, voice_name in enumerate(voice_plan, start=1):
-        task_id = str(uuid.uuid4())
-        command = [
-            sys.executable,
-            "cli.py",
-            "--video-script",
-            full_script_text(kind, script),
-            "--video-terms",
-            terms,
-            "--video-language",
-            video_lang,
-            "--video-aspect",
-            aspect,
-            "--video-source",
-            source,
-            "--video-fit-mode",
-            "cover",
-            "--image-motion",
-            "zoom",
-            "--video-clip-duration",
-            str(theme.clip_duration),
-            "--voice-name",
-            voice_name,
-            "--voice-rate",
-            str(theme.voice_rate),
-            "--bgm-type",
-            theme.bgm_type if theme.bgm_type in {"none", "random"} else "none",
-            "--bgm-volume",
-            str(theme.bgm_volume),
-            "--n-threads",
-            "4",
-            "--task-id",
-            task_id,
-        ]
-        if theme.transition_mode != "none":
-            command.extend(["--video-transition-mode", theme.transition_mode])
-        if theme.subtitle_enabled:
-            command.extend(
-                [
-                    "--subtitle-enabled",
-                    "--subtitle-display-mode",
-                    display_mode,
-                    "--subtitle-animation",
-                    theme.subtitle_animation,
-                    "--subtitle-position",
-                    theme.subtitle_position,
-                    "--custom-position",
-                    str(theme.custom_position),
-                    "--font-name",
-                    theme.font_name,
-                    "--font-size",
-                    str(theme.font_size),
-                    "--text-fore-color",
-                    theme.text_fore_color,
-                    "--stroke-color",
-                    theme.stroke_color,
-                    "--stroke-width",
-                    str(theme.stroke_width),
-                ]
-            )
+    last_err = ""
+    fallback_audio: Optional[Path] = None
 
-        print(
-            f"  rendering {kind} ({aspect}) with MoneyPrinterTurbo "
-            f"(task {task_id[:8]}..., attempt {attempt_idx}/{len(voice_plan)}, voice={voice_name})"
-        )
-        try:
-            result = subprocess.run(
-                command,
-                cwd=str(cfg.mpt_dir),
-                capture_output=True,
-                text=True,
-                timeout=timeout_sec,
-                stdin=subprocess.DEVNULL,
+    try:
+        for attempt_idx, voice_name in enumerate(voice_plan, start=1):
+            task_id = str(uuid.uuid4())
+            command = _build_mpt_command(
+                script_text=script_text,
+                terms=terms,
+                video_lang=video_lang,
+                aspect=aspect,
+                source=source,
+                theme=theme,
+                display_mode=display_mode,
+                task_id=task_id,
+                voice_name=voice_name,
             )
-        except subprocess.TimeoutExpired as exc:
-            raise RenderError(f"MoneyPrinterTurbo render timed out after {timeout_sec}s") from exc
-
-        stdout_lines = [line for line in (result.stdout or "").splitlines() if line.strip().startswith("{")]
-        payload: Optional[dict[str, Any]] = None
-        for line in reversed(stdout_lines):
-            try:
-                candidate = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(candidate, dict):
-                payload = candidate
+            print(
+                f"  rendering {kind} ({aspect}) with MoneyPrinterTurbo "
+                f"(task {task_id[:8]}..., attempt {attempt_idx}/{len(voice_plan)}, voice={voice_name})"
+            )
+            task_result, last_err = _run_mpt_cli(cfg, command, timeout_sec)
+            if not last_err and task_result is not None:
                 break
-
-        err_msg = ""
-        if payload is None:
-            combined = "\n".join(part for part in (result.stdout or "", result.stderr or "") if part.strip())
-            tail = combined[-1200:].replace("\n", " ")
-            err_msg = f"MoneyPrinterTurbo returned no JSON result: {tail}"
-        else:
-            raw_res = payload.get("result")
-            if not isinstance(raw_res, dict):
-                err_msg = "MoneyPrinterTurbo returned an unexpected result"
-            elif str(raw_res.get("state", "")).lower() == "failed" or raw_res.get("error"):
-                stage = raw_res.get("failed_stage") or "unknown"
-                error = str(raw_res.get("error") or "unknown error")[:300]
-                err_msg = f"MoneyPrinterTurbo failed at {stage}: {error}"
-            else:
-                task_result = raw_res
-
-        if err_msg:
-            if _is_tts_audio_error(err_msg) and attempt_idx < len(voice_plan):
-                snippet = err_msg[-350:]
+            if not _is_tts_audio_error(last_err):
+                raise RenderError(last_err)
+            if attempt_idx < len(voice_plan):
+                snippet = last_err[-350:]
                 print(
                     f"  warning: TTS audio synthesis failed "
                     f"(attempt {attempt_idx}/{len(voice_plan)}, voice={voice_name}): {snippet}; retrying..."
                 )
                 time.sleep(6 * attempt_idx)
-                continue
-            raise RenderError(err_msg)
-        break
 
-    assert task_result is not None
+        if task_result is None and _is_tts_audio_error(last_err):
+            audio_target = cfg.output_dir / f"fallback_tts_{uuid.uuid4().hex[:8]}.mp3"
+            fallback_audio = _synthesize_fallback_audio_gtts(script_text, language, audio_target)
+            if fallback_audio is not None:
+                kb = fallback_audio.stat().st_size / 1024.0
+                print(
+                    f"  fallback: synthesized voiceover via gTTS ({kb:.1f} KB); "
+                    "rendering with --custom-audio-file + whisper subtitles"
+                )
+                ensure_mpt_config(cfg, theme, aspect, subtitle_provider="whisper")
+                task_id = str(uuid.uuid4())
+                fallback_cmd = _build_mpt_command(
+                    script_text=script_text,
+                    terms=terms,
+                    video_lang=video_lang,
+                    aspect=aspect,
+                    source=source,
+                    theme=theme,
+                    display_mode=display_mode,
+                    task_id=task_id,
+                    voice_name="no-voice",
+                    custom_audio_file=fallback_audio,
+                )
+                task_result, fallback_err = _run_mpt_cli(cfg, fallback_cmd, timeout_sec)
+                if fallback_err:
+                    last_err = fallback_err
+
+        if task_result is None:
+            raise RenderError(last_err or "MoneyPrinterTurbo failed without result")
+    finally:
+        if fallback_audio is not None:
+            fallback_audio.unlink(missing_ok=True)
 
     videos = task_result.get("videos") or []
     if not videos:
