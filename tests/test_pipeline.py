@@ -263,8 +263,12 @@ class ScriptAndMetadataTests(unittest.TestCase):
         self.assertEqual(pipeline.DEFAULT_LLM_BASE, "https://api.deepseek.com/v1")
         canon = pipeline.load_character_canon()
         self.assertEqual(
-            list(canon["heroes"].keys()),
-            ["CHAR_SPARK_V1", "CHAR_BRUNO_V1", "CHAR_BONNIE_V1", "CHAR_OLLIE_V1"],
+            set(canon["heroes"].keys()),
+            {"CHAR_SPARK_V1", "CHAR_BRUNO_V1", "CHAR_BONNIE_V1", "CHAR_OLLIE_V1"},
+        )
+        self.assertEqual(
+            canon["project"]["scale_order_tallest_to_shortest"],
+            ["CHAR_BRUNO_V1", "CHAR_BONNIE_V1", "CHAR_SPARK_V1", "CHAR_OLLIE_V1"],
         )
         prompt_block = pipeline.build_canon_prompt_block(canon, "ru")
         for marker in ("Bruno", "Bonnie", "Spark", "Ollie", "Fix-It Friends", "100 cm", "78 cm"):
