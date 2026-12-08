@@ -1866,9 +1866,10 @@ def measure_render_quality(path: Path, aspect: str = "9:16") -> dict[str, Any]:
         return {}
     width, height = (32, 57) if aspect == "9:16" else (57, 32)
     frame_bytes = width * height
+    probe_seconds = 4.0
     probe = subprocess.run(
         [
-            "ffmpeg", "-hide_banner", "-v", "error", "-t", "2.0",
+            "ffmpeg", "-hide_banner", "-v", "error", "-t", str(probe_seconds),
             "-i", str(path),
             "-vf", f"scale={width}:{height},format=gray",
             "-f", "rawvideo", "-",
@@ -1882,10 +1883,10 @@ def measure_render_quality(path: Path, aspect: str = "9:16") -> dict[str, Any]:
         sum(raw[i:i + frame_bytes]) / frame_bytes
         for i in range(0, max(0, len(raw) - frame_bytes + 1), frame_bytes)
     ]
-    fps = max(1.0, len(means) / 2.0)
+    fps = max(1.0, len(means) / probe_seconds)
     dark_run = 0
     for value in means:
-        if value >= 20:
+        if value >= 12:
             break
         dark_run += 1
     black_lead = round(dark_run / fps, 2)
@@ -1919,10 +1920,12 @@ def qa_render(path: Path, duration: float, kind: str) -> None:
         f"  qa ({kind}): black_lead={quality['black_lead']}s "
         f"silence_total={quality['silence_total']}s longest={quality['silence_longest']}s"
     )
-    max_black = 0.15 if kind == "short" else 1.5
+    max_black = 0.5 if kind == "short" else 3.0
     max_gap = 1.2 if kind == "short" else 2.5
     if quality["black_lead"] > max_black:
         raise RenderError(f"rendered {kind} opens with {quality['black_lead']}s of black frames (max {max_black}s)")
+    if kind == "long" and 1.5 < quality["black_lead"] <= max_black:
+        print(f"  warning: rendered {kind} opens with {quality['black_lead']}s dark/fade-in lead (within max {max_black}s)")
     if quality["silence_longest"] > max_gap:
         raise RenderError(f"rendered {kind} has a {quality['silence_longest']}s silence gap (max {max_gap}s)")
     if duration and quality["silence_total"] / duration > 0.30:

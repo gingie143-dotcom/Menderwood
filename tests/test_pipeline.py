@@ -493,6 +493,31 @@ class MptConfigTests(unittest.TestCase):
             redacted = pipeline.redact_for_config(f"err {cfg.pixabay_key}", cfg)
             self.assertNotIn("secret-pixabay-key", redacted)
 
+    def test_qa_render_allows_long_fade_in_and_rejects_broken_black_video(self):
+        sample = Path("dummy.mp4")
+        with patch.object(
+            pipeline,
+            "measure_render_quality",
+            return_value={"black_lead": 2.0, "silence_total": 10.0, "silence_longest": 1.0},
+        ):
+            pipeline.qa_render(sample, 180.0, "long")
+
+        with patch.object(
+            pipeline,
+            "measure_render_quality",
+            return_value={"black_lead": 3.5, "silence_total": 10.0, "silence_longest": 1.0},
+        ):
+            with self.assertRaises(pipeline.RenderError):
+                pipeline.qa_render(sample, 180.0, "long")
+
+        with patch.object(
+            pipeline,
+            "measure_render_quality",
+            return_value={"black_lead": 0.8, "silence_total": 1.0, "silence_longest": 0.4},
+        ):
+            with self.assertRaises(pipeline.RenderError):
+                pipeline.qa_render(sample, 40.0, "short")
+
 
 class YouTubeApiMockTests(unittest.TestCase):
     def test_parse_iso8601_duration(self):
