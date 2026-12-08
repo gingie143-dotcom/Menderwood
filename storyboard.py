@@ -722,9 +722,7 @@ def render_storybook_video(
     if not scenes:
         raise pipeline.RenderError("no story scenes built for script")
 
-    spoken_text = (
-        pipeline.compose_short_text(script) if kind == "short" else pipeline.compose_long_text(script)
-    )
+    spoken_text = pipeline.full_script_text(kind, script)
     audio_path = work_dir / "narration.mp3"
     words_per_cue = 3 if kind == "short" else 7
     audio_dur, cues, tts_backend = synthesize_narration_and_captions(
@@ -739,7 +737,10 @@ def render_storybook_video(
 
     shared_fonts = cfg.output_dir / "fonts"
     font_family = _ensure_storybook_font(shared_fonts, theme.font_name, cfg.fallback_font_path)
-    shutil.copytree(shared_fonts, fonts_dir, dirs_exist_ok=True)
+    if shared_fonts.is_dir():
+        shutil.copytree(shared_fonts, fonts_dir, dirs_exist_ok=True)
+    else:
+        fonts_dir.mkdir(parents=True, exist_ok=True)
     ass_path = work_dir / "captions.ass"
     write_ass_subtitles(cues, ass_path, kind, theme, font_family=font_family)
 

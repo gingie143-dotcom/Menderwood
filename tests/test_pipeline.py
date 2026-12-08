@@ -547,6 +547,38 @@ class MptConfigTests(unittest.TestCase):
             self.assertIn("PlayResX: 1080", text)
             self.assertIn("Dialogue:", text)
 
+        with tempfile.TemporaryDirectory(prefix="tubeflow-sb-render-") as tmp:
+            tmp_dir = Path(tmp)
+            cfg = make_config(output_dir=tmp_dir, video_engine="storybook")
+
+            def fake_synth(text_arg, _voice, _rate, _lang, out_mp3, words_per_cue=3):
+                self.assertIn("Menderwood", text_arg)
+                out_mp3.write_bytes(b"ID3" + b"\x00" * 2048)
+                return 18.0, storyboard.build_proportional_cues(text_arg, 18.0, words_per_cue), "mock-tts"
+
+            def fake_clip(_src, out_seg, _dur, _w, _h):
+                out_seg.write_bytes(b"seg")
+
+            def fake_img(_img, out_seg, _dur, _w, _h, motion_idx=0):
+                out_seg.write_bytes(b"imgseg")
+
+            def fake_run(_cmd, cwd=None, **_kwargs):
+                Path(cwd, "final_short.mp4").write_bytes(b"0" * 600_000)
+                return subprocess.CompletedProcess([], 0, "", "")
+
+            with (
+                patch.object(storyboard, "synthesize_narration_and_captions", side_effect=fake_synth),
+                patch.object(storyboard, "_ensure_storybook_font", return_value="DejaVu Sans"),
+                patch.object(storyboard, "generate_scene_image", return_value=False),
+                patch.object(storyboard, "_render_clip_segment", side_effect=fake_clip),
+                patch.object(storyboard, "_render_image_segment", side_effect=fake_img),
+                patch.object(storyboard.subprocess, "run", side_effect=fake_run),
+                patch.object(pipeline, "verify_video", return_value={"duration": 18.2}),
+                patch.object(pipeline, "qa_render"),
+            ):
+                rendered = storyboard.render_storybook_video(cfg, "short", script, cfg.shorts_theme, language="en")
+            self.assertTrue(rendered.is_file())
+
 
 class YouTubeApiMockTests(unittest.TestCase):
     def test_parse_iso8601_duration(self):
