@@ -27,7 +27,7 @@ jobs:
 
       - name: Compile Python and lint
         run: |
-          python -m py_compile pipeline.py manage.py admin_panel.py auth_youtube.py tests/test_pipeline.py
+          python -m py_compile pipeline.py storyboard.py manage.py admin_panel.py auth_youtube.py tests/test_pipeline.py
           python -m ruff check .
 
       - name: Run offline unit tests

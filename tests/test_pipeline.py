@@ -31,6 +31,7 @@ import admin_panel  # noqa: E402
 import auth_youtube  # noqa: E402
 import manage  # noqa: E402
 import pipeline  # noqa: E402
+import storyboard  # noqa: E402
 
 
 def make_config(**overrides) -> pipeline.Config:
@@ -518,6 +519,34 @@ class MptConfigTests(unittest.TestCase):
             with self.assertRaises(pipeline.RenderError):
                 pipeline.qa_render(sample, 40.0, "short")
 
+    def test_storyboard_builds_cartoon_scenes_and_ass_subtitles(self):
+        script = pipeline.load_content_config()["shorts"]["fallback_scripts"][0]
+        scenes = storyboard.build_storyboard_scenes("short", script)
+        self.assertGreaterEqual(len(scenes), 5)
+        self.assertEqual(scenes[0]["kind"], "clip")
+        self.assertTrue(Path(scenes[0]["clip_path"]).is_file())
+        self.assertIn("ai_scene", [sc["kind"] for sc in scenes])
+        self.assertEqual(scenes[-1]["kind"], "hero_card")
+        self.assertTrue(Path(scenes[-1]["fallback_asset"]).is_file())
+
+        bonnie_prompt = storyboard.build_scene_prompt("Bonnie pokes the button carefully", title="Bonnie Test")
+        self.assertIn("red neck bandana", bonnie_prompt)
+        self.assertNotIn("goggles", bonnie_prompt.lower())
+
+        with tempfile.TemporaryDirectory(prefix="tubeflow-ass-") as tmp:
+            cues = storyboard.build_proportional_cues("Four woodland builders built one birdhouse", 8.0, words_per_cue=3)
+            self.assertGreaterEqual(len(cues), 2)
+            ass_file = storyboard.write_ass_subtitles(
+                cues,
+                Path(tmp) / "captions.ass",
+                "short",
+                pipeline.default_short_theme(),
+                font_family="Anton",
+            )
+            text = ass_file.read_text(encoding="utf-8")
+            self.assertIn("PlayResX: 1080", text)
+            self.assertIn("Dialogue:", text)
+
 
 class YouTubeApiMockTests(unittest.TestCase):
     def test_parse_iso8601_duration(self):
@@ -608,6 +637,40 @@ class YouTubeApiMockTests(unittest.TestCase):
         self.assertNotIn("secret-client-value", redacted)
         self.assertNotIn("secret-refresh-token", redacted)
         self.assertNotIn("secret-pexels-key", redacted)
+
+    def test_set_video_privacy_clears_schedule_and_sets_private(self):
+        seen_put: list[dict[str, object]] = []
+
+        def fake_get(_url, **_kwargs):
+            return FakeResponse(
+                200,
+                {
+                    "items": [
+                        {
+                            "id": "vid1",
+                            "status": {
+                                "privacyStatus": "private",
+                                "publishAt": "2026-12-09T12:00:00Z",
+                                "selfDeclaredMadeForKids": False,
+                            },
+                        }
+                    ]
+                },
+            )
+
+        def fake_put(_url, **kwargs):
+            seen_put.append(kwargs.get("json") or {})
+            return FakeResponse(200, {"id": "vid1", "status": {"privacyStatus": "private"}})
+
+        with (
+            patch.object(pipeline.requests, "get", side_effect=fake_get),
+            patch.object(pipeline.requests, "put", side_effect=fake_put),
+        ):
+            ok = pipeline.youtube_set_video_privacy("tok-123", "vid1", "private")
+
+        self.assertTrue(ok)
+        self.assertEqual(len(seen_put), 1)
+        self.assertEqual(seen_put[0]["status"], {"privacyStatus": "private", "selfDeclaredMadeForKids": False})
 
 
 class EndToEndMockTests(unittest.TestCase):

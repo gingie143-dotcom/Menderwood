@@ -48,6 +48,7 @@ ENV_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "APP_ENV",
             "MODE",
+            "VIDEO_ENGINE",
             "OUTPUT_DIR",
             "MPT_DIR",
         ),
@@ -119,6 +120,7 @@ ENV_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
 DEFAULT_ENV_VALUES: dict[str, str] = {
     "APP_ENV": "dev",
     "MODE": "dry_run",
+    "VIDEO_ENGINE": "storybook",
     "OUTPUT_DIR": "output",
     "MPT_DIR": "../mpt",
     "ENABLE_SHORTS": "1",

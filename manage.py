@@ -82,6 +82,7 @@ def cmd_lint(_args: argparse.Namespace) -> int:
             "-m",
             "py_compile",
             "pipeline.py",
+            "storyboard.py",
             "manage.py",
             "admin_panel.py",
             "auth_youtube.py",

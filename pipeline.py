@@ -379,6 +379,9 @@ class Config:
     pexels_key: str = field(default="", repr=False)
     pixabay_key: str = field(default="", repr=False)
     video_source: str = ""
+    video_engine: str = "mpt"
+    hf_token: str = field(default="", repr=False)
+    pollinations_api_key: str = field(default="", repr=False)
     gemini_key: str = field(default="", repr=False)
     gemini_base: str = DEFAULT_LLM_BASE
     gemini_model: str = DEFAULT_MODEL
@@ -597,6 +600,9 @@ def load_config(args: argparse.Namespace) -> Config:
         pexels_key=os.getenv("PEXELS_API_KEY", "").strip(),
         pixabay_key=os.getenv("PIXABAY_API_KEY", "").strip(),
         video_source=os.getenv("VIDEO_SOURCE", "").strip().lower(),
+        video_engine=(os.getenv("VIDEO_ENGINE") or "storybook").strip().lower(),
+        hf_token=os.getenv("HF_TOKEN", "").strip(),
+        pollinations_api_key=os.getenv("POLLINATIONS_API_KEY", "").strip(),
         gemini_key=(os.getenv("DEEPSEEK_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip(),
         gemini_base=os.getenv("FREE_LLM_BASE_URL", DEFAULT_LLM_BASE).strip() or DEFAULT_LLM_BASE,
         gemini_model=os.getenv("FREE_LLM_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL,
@@ -640,6 +646,8 @@ def redact_for_config(text: str, cfg: Config) -> str:
             cfg.youtube_refresh_token,
             cfg.pexels_key,
             cfg.pixabay_key,
+            cfg.hf_token,
+            cfg.pollinations_api_key,
             cfg.gemini_key,
             cfg.telegram_token,
         ],
@@ -651,24 +659,27 @@ def require_production_config(cfg: Config) -> None:
         raise ConfigError("--offline cannot be used with production")
     if not cfg.enable_shorts and not cfg.enable_long_videos:
         raise ConfigError("both ENABLE_SHORTS and ENABLE_LONG_VIDEOS are disabled")
-    explicit = cfg.video_source.strip().lower()
-    if explicit and explicit not in {"pixabay", "pexels"}:
-        raise ConfigError(f"VIDEO_SOURCE must be 'pixabay' or 'pexels' (got {cfg.video_source!r})")
-    source, stock_key = resolve_video_source(cfg)
-    stock_label = "PEXELS_API_KEY" if source == "pexels" else "PIXABAY_API_KEY (or PEXELS_API_KEY)"
-    missing = [
-        name
-        for name, value in (
-            (stock_label, stock_key),
-            ("YOUTUBE_CLIENT_ID", cfg.youtube_client_id),
-            ("YOUTUBE_CLIENT_SECRET", cfg.youtube_client_secret),
-            ("YOUTUBE_REFRESH_TOKEN", cfg.youtube_refresh_token),
-        )
-        if not value
+    engine = (cfg.video_engine or "storybook").strip().lower()
+    if engine not in {"storybook", "mpt"}:
+        raise ConfigError(f"VIDEO_ENGINE must be 'storybook' or 'mpt' (got {cfg.video_engine!r})")
+
+    required_pairs: list[tuple[str, str]] = [
+        ("YOUTUBE_CLIENT_ID", cfg.youtube_client_id),
+        ("YOUTUBE_CLIENT_SECRET", cfg.youtube_client_secret),
+        ("YOUTUBE_REFRESH_TOKEN", cfg.youtube_refresh_token),
     ]
+    if engine == "mpt":
+        explicit = cfg.video_source.strip().lower()
+        if explicit and explicit not in {"pixabay", "pexels"}:
+            raise ConfigError(f"VIDEO_SOURCE must be 'pixabay' or 'pexels' (got {cfg.video_source!r})")
+        source, stock_key = resolve_video_source(cfg)
+        stock_label = "PEXELS_API_KEY" if source == "pexels" else "PIXABAY_API_KEY (or PEXELS_API_KEY)"
+        required_pairs.insert(0, (stock_label, stock_key))
+
+    missing = [name for name, value in required_pairs if not value]
     if missing:
         raise ConfigError("missing required configuration: " + ", ".join(missing))
-    if not (cfg.mpt_dir / "cli.py").exists():
+    if engine == "mpt" and not (cfg.mpt_dir / "cli.py").exists():
         raise ConfigError(f"MoneyPrinterTurbo not found at MPT_DIR ({cfg.mpt_dir})")
 
 
@@ -2607,6 +2618,52 @@ def youtube_add_to_playlist(access_token: str, playlist_id: str, video_id: str) 
     return False
 
 
+def youtube_set_video_privacy(
+    access_token: str,
+    video_id: str,
+    privacy_status: str = "private",
+) -> bool:
+    """Обновляет privacyStatus существующего ролика YouTube (например, скрывает в private)."""
+    clean_privacy = str(privacy_status or "private").strip().lower()
+    if clean_privacy not in {"private", "public", "unlisted"}:
+        raise ConfigError(f"privacyStatus must be private, public, or unlisted (got {privacy_status!r})")
+    try:
+        cur_resp = requests.get(
+            f"{YOUTUBE_API_BASE}/videos",
+            headers=_yt_headers(access_token),
+            params={"part": "status", "id": video_id},
+            timeout=30,
+        )
+    except requests.RequestException as exc:
+        print(f"  warning: could not inspect status for {video_id} ({type(exc).__name__})")
+        return False
+    if cur_resp.status_code != 200:
+        print(f"  warning: videos.list(status) failed for {video_id} (HTTP {cur_resp.status_code})")
+        return False
+    items = (cur_resp.json() or {}).get("items") or []
+    if not items:
+        return False
+    cur_status = dict(items[0].get("status") or {})
+    new_status: dict[str, Any] = {"privacyStatus": clean_privacy}
+    if "selfDeclaredMadeForKids" in cur_status:
+        new_status["selfDeclaredMadeForKids"] = bool(cur_status["selfDeclaredMadeForKids"])
+    try:
+        upd_resp = requests.put(
+            f"{YOUTUBE_API_BASE}/videos",
+            headers=_yt_headers(access_token, {"Content-Type": "application/json"}),
+            params={"part": "status"},
+            json={"id": video_id, "status": new_status},
+            timeout=30,
+        )
+    except requests.RequestException as exc:
+        print(f"  warning: could not update privacy for {video_id} ({type(exc).__name__})")
+        return False
+    if upd_resp.status_code == 200:
+        return True
+    print(f"  warning: videos.update failed for {video_id} (HTTP {upd_resp.status_code}): {upd_resp.text[:200]}")
+    return False
+
+
 # ── Telegram ────────────────────────────────────────────────────────────────
 
 
@@ -2818,7 +2875,12 @@ def cmd_production(cfg: Config) -> int:
             used_titles.append(script["title"])
             print(f"  slot {label}: {script['title']}")
 
-            rendered = render_with_mpt(cfg, slot.kind, script, theme, language=language)
+            if (cfg.video_engine or "storybook").strip().lower() == "storybook":
+                import storyboard
+
+                rendered = storyboard.render_storybook_video(cfg, slot.kind, script, theme, language=language)
+            else:
+                rendered = render_with_mpt(cfg, slot.kind, script, theme, language=language)
             stamp = slot.scheduled_at.astimezone(local_tz(cfg.timezone_offset_hours)).strftime("%Y-%m-%d_%H%M")
             local_copy = cfg.output_dir / f"{slot.kind}_{stamp}.mp4"
             shutil.copy2(rendered, local_copy)
@@ -2837,6 +2899,9 @@ def cmd_production(cfg: Config) -> int:
             if slot.kind == "long" and cfg.generate_thumbnails:
                 thumb_text = str(script.get("thumbnail_text") or script["title"][:40])
                 font_file = cfg.mpt_dir / "resource" / "fonts" / theme.font_name
+                if not font_file.is_file():
+                    shared_font = cfg.output_dir / "fonts" / theme.font_name
+                    font_file = shared_font if shared_font.is_file() else Path(cfg.fallback_font_path)
                 thumb_path = generate_thumbnail(
                     local_copy,
                     thumb_text,

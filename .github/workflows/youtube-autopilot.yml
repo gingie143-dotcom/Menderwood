@@ -136,6 +136,7 @@ jobs:
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          VIDEO_ENGINE: ${{ vars.VIDEO_ENGINE || 'storybook' }}
         run: |
           set -euo pipefail
           missing=""
@@ -143,14 +144,14 @@ jobs:
             eval "value=\${$name:-}"
             if [ -z "$value" ]; then missing="$missing $name"; fi
           done
-          if [ -z "${PIXABAY_API_KEY:-}" ] && [ -z "${PEXELS_API_KEY:-}" ]; then
+          if [ "${VIDEO_ENGINE:-storybook}" = "mpt" ] && [ -z "${PIXABAY_API_KEY:-}" ] && [ -z "${PEXELS_API_KEY:-}" ]; then
             missing="$missing PIXABAY_API_KEY(or_PEXELS_API_KEY)"
           fi
           if [ -n "$missing" ]; then
             echo "::error::Missing required GitHub Actions secrets:$missing"
             exit 1
           fi
-          echo "Required production secrets are present."
+          echo "Required production secrets are present (VIDEO_ENGINE=${VIDEO_ENGINE:-storybook})."
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -191,10 +192,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: tubeflow-pip-mpt-v1.3.10
+          key: tubeflow-pip-storybook-v1
 
       - name: Cache Whisper model
-        if: github.event_name == 'schedule' || inputs.mode == 'production'
+        if: (github.event_name == 'schedule' || inputs.mode == 'production') && vars.VIDEO_ENGINE == 'mpt'
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
@@ -202,8 +203,14 @@ jobs:
 
       - name: Install MoneyPrinterTurbo v1.3.10
         if: github.event_name == 'schedule' || inputs.mode == 'production'
+        env:
+          VIDEO_ENGINE: ${{ vars.VIDEO_ENGINE || 'storybook' }}
         run: |
           set -euo pipefail
+          if [ "${VIDEO_ENGINE:-storybook}" != "mpt" ]; then
+            echo "Skipping MoneyPrinterTurbo (VIDEO_ENGINE=${VIDEO_ENGINE:-storybook})."
+            exit 0
+          fi
           git clone --depth 1 --branch v1.3.10 \
             https://github.com/harry0703/MoneyPrinterTurbo.git "$MPT_DIR"
           python -m pip install --quiet --disable-pip-version-check -r "$MPT_DIR/requirements.txt"
@@ -225,6 +232,9 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           VIDEO_SOURCE: ${{ vars.VIDEO_SOURCE }}
+          VIDEO_ENGINE: ${{ vars.VIDEO_ENGINE || 'storybook' }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           ADMIN_CHAT_ID: ${{ secrets.ADMIN_CHAT_ID }}
