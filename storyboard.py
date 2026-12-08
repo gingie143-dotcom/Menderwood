@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """
-Menderwood Cartoon Storybook Video Renderer (3D Animated Clips + AI Story Scenes).
+Menderwood Cartoon Storybook Video Renderer (5-Voice Cast + 3D Clips + AI Scenes).
 ===================================================================================
 
 Builds lively 9:16 Shorts and 16:9 cartoon episodes from:
-1. Real 3D Menderwood animated clips (`assets/clips/*.mp4`), used in opening hooks & breaks.
+1. Real 3D Menderwood animated clips (`assets/clips/*.mp4`), used in opening hooks & action beats.
 2. Free AI-generated 3D Pixar-style story beat illustrations (Hugging Face `FLUX.1-schnell`
-   with optional Pollinations `gen.pollinations.ai`), falling back gracefully to locked
-   3D canonical hero art (`assets/heroes/*.jpg`) when image APIs are busy.
-3. Smooth `ffmpeg` Ken Burns motion, Edge-TTS / gTTS voiceover, and crisp `.ass` subtitles.
+   with optional Pollinations `gen.pollinations.ai`), falling back cleanly to alternating 3D clips
+   and beat-matched canonical hero portraits (`assets/heroes/*.jpg`).
+3. 5-voice English character cast (`Narrator`, `Spark`, `Bruno`, `Bonnie`, `Ollie`) synthesized
+   via offline Kokoro-82M Neural TTS -> 5-voice Edge-TTS -> 5-voice accent/pitch-shaped gTTS,
+   with speaker-colored `.ass` cartoon subtitles and Ken Burns `ffmpeg` motion.
 """
 
 from __future__ import annotations
@@ -20,9 +22,11 @@ import math
 import os
 import re
 import shutil
+import struct
 import subprocess
 import time
 import uuid
+import wave
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from pathlib import Path
 from typing import Any, Optional
@@ -60,6 +64,59 @@ HERO_DESCRIPTORS: dict[str, str] = {
     ),
 }
 
+HERO_VOICES: dict[str, dict[str, Any]] = {
+    "narrator": {
+        "label": "Narrator",
+        "kokoro_voice": "am_michael",
+        "kokoro_lang": "en-us",
+        "kokoro_speed": 1.04,
+        "edge_voice": "en-US-AndrewNeural",
+        "gtts_tld": "com",
+        "pitch_factor": 1.0,
+        "subtitle_color": "#FFFFFF",
+    },
+    "spark": {
+        "label": "Spark",
+        "kokoro_voice": "af_bella",
+        "kokoro_lang": "en-us",
+        "kokoro_speed": 1.12,
+        "edge_voice": "en-US-AnaNeural",
+        "gtts_tld": "com",
+        "pitch_factor": 1.12,
+        "subtitle_color": "#FFEB3C",
+    },
+    "bruno": {
+        "label": "Bruno",
+        "kokoro_voice": "am_adam",
+        "kokoro_lang": "en-us",
+        "kokoro_speed": 0.96,
+        "edge_voice": "en-US-ChristopherNeural",
+        "gtts_tld": "ca",
+        "pitch_factor": 0.88,
+        "subtitle_color": "#7AD2FF",
+    },
+    "bonnie": {
+        "label": "Bonnie",
+        "kokoro_voice": "af_sarah",
+        "kokoro_lang": "en-us",
+        "kokoro_speed": 1.08,
+        "edge_voice": "en-US-AriaNeural",
+        "gtts_tld": "com.au",
+        "pitch_factor": 1.07,
+        "subtitle_color": "#FF9080",
+    },
+    "ollie": {
+        "label": "Ollie",
+        "kokoro_voice": "bm_george",
+        "kokoro_lang": "en-gb",
+        "kokoro_speed": 1.02,
+        "edge_voice": "en-GB-RyanNeural",
+        "gtts_tld": "co.uk",
+        "pitch_factor": 1.04,
+        "subtitle_color": "#88F078",
+    },
+}
+
 HERO_ASSETS: dict[str, str] = {
     "group": "group_canon.jpg",
     "spark": "spark.jpg",
@@ -85,25 +142,35 @@ def list_bundled_clips() -> list[Path]:
 
 def _match_hero_key(text: str) -> list[str]:
     low = text.lower()
-    matched = [name for name in ("spark", "bruno", "bonnie", "ollie") if re.search(rf"\b{name}\b", low)]
-    if matched:
-        return matched
+    found: list[tuple[int, str]] = []
+    for name in ("spark", "bruno", "bonnie", "ollie"):
+        match = re.search(rf"\b{name}\b", low)
+        if match:
+            found.append((match.start(), name))
+    if found:
+        found.sort(key=lambda pair: pair[0])
+        return [name for _pos, name in found]
     ru_map = (
         ("spark", ("спарк", "ёжик", "ежик")),
         ("bruno", ("бруно", "бобр")),
         ("bonnie", ("бонни", "панд")),
         ("ollie", ("оли", "сов")),
     )
+    matched: list[str] = []
     for key, roots in ru_map:
         if any(root in low for root in roots):
             matched.append(key)
     return matched
 
 
-def choose_hero_fallback(text: str, seed: int = 0) -> Path:
-    heroes = _match_hero_key(text)
-    if len(heroes) == 1:
-        candidate = HEROES_DIR / HERO_ASSETS[heroes[0]]
+def choose_hero_fallback(beat_text: str, seed: int = 0, title: str = "") -> Path:
+    """Matches a story beat to the featured hero portrait (checking beat text before episode title)."""
+    heroes = _match_hero_key(beat_text)
+    if not heroes and title:
+        heroes = _match_hero_key(title)
+    if heroes:
+        chosen = heroes[seed % len(heroes)]
+        candidate = HEROES_DIR / HERO_ASSETS[chosen]
         if candidate.is_file():
             return candidate
     group_card = HEROES_DIR / HERO_ASSETS["group"]
@@ -112,7 +179,7 @@ def choose_hero_fallback(text: str, seed: int = 0) -> Path:
     options = sorted(HEROES_DIR.glob("*.jpg"))
     if options:
         return options[seed % len(options)]
-    return HEROES_DIR / HERO_ASSETS["group"]
+    return group_card
 
 
 def choose_clip_for_text(text: str, clips: list[Path], index: int = 0) -> Optional[Path]:
@@ -125,6 +192,60 @@ def choose_clip_for_text(text: str, clips: list[Path], index: int = 0) -> Option
                 if clip.name == fname:
                     return clip
     return clips[index % len(clips)]
+
+
+def parse_dialogue_segments(text: str) -> list[dict[str, str]]:
+    """Splits narration into spoken segments attributed to Narrator, Spark, Bruno, Bonnie, or Ollie."""
+    cleaned = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not cleaned:
+        return []
+
+    segments: list[dict[str, str]] = []
+    cursor = 0
+    for match in re.finditer(r'"([^"]+)"', cleaned):
+        before = cleaned[cursor:match.start()].strip()
+        quote_body = match.group(1).strip()
+        cursor = match.end()
+
+        if re.search(r"[A-Za-zА-Яа-я0-9]", before):
+            segments.append({"speaker": "narrator", "text": before})
+
+        if not re.search(r"[A-Za-zА-Яа-я0-9]", quote_body):
+            continue
+
+        # 1) Immediate clause before opening quote (take last mentioned hero)
+        pre_window = cleaned[max(0, match.start() - 140):match.start()]
+        pre_clause = re.split(r"[.!?;]\s*", pre_window)[-1]
+        pre_heroes = _match_hero_key(pre_clause)
+        speaker = pre_heroes[-1] if pre_heroes else ""
+
+        # 2) Immediate clause after closing quote (take first mentioned hero)
+        if not speaker:
+            post_window = cleaned[match.end():min(len(cleaned), match.end() + 140)]
+            post_clause = re.split(r"[.!?;]\s*", post_window)[0]
+            post_heroes = _match_hero_key(post_clause)
+            if post_heroes:
+                speaker = post_heroes[0]
+
+        # 3) Wider preceding context for pronoun attribution ("Ollie blinked. \"Wait!\" he said.")
+        if not speaker:
+            wide_heroes = _match_hero_key(cleaned[max(0, match.start() - 180):match.start()])
+            speaker = wide_heroes[-1] if wide_heroes else "narrator"
+
+        segments.append({"speaker": speaker, "text": quote_body})
+
+    tail = cleaned[cursor:].strip()
+    if re.search(r"[A-Za-zА-Яа-я0-9]", tail):
+        segments.append({"speaker": "narrator", "text": tail})
+
+    # Merge consecutive segments from the same speaker to avoid unnecessary micro-cuts
+    merged: list[dict[str, str]] = []
+    for seg in segments:
+        if merged and merged[-1]["speaker"] == seg["speaker"]:
+            merged[-1]["text"] = f"{merged[-1]['text']} {seg['text']}".strip()
+        else:
+            merged.append(seg)
+    return merged
 
 
 def _split_story_beats(text: str, target_min: int, target_max: int) -> list[str]:
@@ -153,7 +274,7 @@ def _split_story_beats(text: str, target_min: int, target_max: int) -> list[str]
 
 
 def build_scene_prompt(beat_text: str, title: str = "") -> str:
-    heroes = _match_hero_key(f"{beat_text} {title}")
+    heroes = _match_hero_key(beat_text) or _match_hero_key(title)
     if heroes:
         cast_desc = "; ".join(HERO_DESCRIPTORS[h] for h in heroes[:3])
     else:
@@ -200,7 +321,7 @@ def build_storyboard_scenes(kind: str, script: dict[str, Any]) -> list[dict[str,
     clip_turn = 0
 
     for idx, (role, text) in enumerate(raw_segments):
-        fallback_asset = choose_hero_fallback(f"{title} {text}", seed=idx)
+        fallback_asset = choose_hero_fallback(text, seed=idx, title=title)
         clip_path: Optional[Path] = None
         if role == "hook" and clips:
             scene_kind = "clip"
@@ -208,7 +329,9 @@ def build_storyboard_scenes(kind: str, script: dict[str, Any]) -> list[dict[str,
             clip_turn += 1
         elif role == "cta":
             scene_kind = "hero_card"
-            fallback_asset = HEROES_DIR / HERO_ASSETS["group"] if (HEROES_DIR / HERO_ASSETS["group"]).is_file() else fallback_asset
+            group_card = HEROES_DIR / HERO_ASSETS["group"]
+            if group_card.is_file():
+                fallback_asset = group_card
         elif role == "chapter_open" and clips and kind == "long":
             scene_kind = "clip"
             clip_path = clips[clip_turn % len(clips)]
@@ -277,7 +400,7 @@ def _generate_via_hf_flux(prompt: str, out_path: Path, width: int, height: int, 
     executor = ThreadPoolExecutor(max_workers=1)
     try:
         future = executor.submit(_call)
-        result = future.result(timeout=55)
+        result = future.result(timeout=45)
     finally:
         executor.shutdown(wait=False, cancel_futures=True)
 
@@ -333,18 +456,28 @@ def generate_scene_image(
     return False
 
 
-def _probe_audio_duration(path: Path) -> float:
+def _probe_audio_info(path: Path) -> tuple[float, int]:
+    if path.suffix.lower() == ".wav" and path.is_file():
+        try:
+            with wave.open(str(path), "rb") as wf:
+                frames = wf.getnframes()
+                rate = wf.getframerate() or 24000
+                return max(0.0, frames / float(rate)), int(rate)
+        except Exception:
+            pass
     if not shutil.which("ffprobe"):
-        return 0.0
+        return 0.0, 24000
     res = subprocess.run(
         [
             "ffprobe",
             "-v",
             "error",
+            "-select_streams",
+            "a:0",
             "-show_entries",
-            "format=duration",
+            "stream=sample_rate:format=duration",
             "-of",
-            "default=noprint_wrappers=1:nokey=1",
+            "default=noprint_wrappers=1",
             str(path),
         ],
         capture_output=True,
@@ -352,13 +485,27 @@ def _probe_audio_duration(path: Path) -> float:
         timeout=30,
         stdin=subprocess.DEVNULL,
     )
-    try:
-        return max(0.0, float((res.stdout or "0").strip()))
-    except ValueError:
-        return 0.0
+    dur = 0.0
+    sr = 24000
+    for line in (res.stdout or "").splitlines():
+        if line.startswith("duration="):
+            try:
+                dur = max(0.0, float(line.split("=", 1)[1].strip()))
+            except ValueError:
+                pass
+        elif line.startswith("sample_rate="):
+            try:
+                sr = max(8000, int(line.split("=", 1)[1].strip()))
+            except ValueError:
+                pass
+    return dur, sr
 
 
-def _group_word_cues(word_events: list[dict[str, Any]], max_words: int = 3) -> list[dict[str, Any]]:
+def _group_word_cues(
+    word_events: list[dict[str, Any]],
+    max_words: int = 3,
+    speaker: str = "narrator",
+) -> list[dict[str, Any]]:
     if not word_events:
         return []
     cues: list[dict[str, Any]] = []
@@ -371,6 +518,7 @@ def _group_word_cues(word_events: list[dict[str, Any]], max_words: int = 3) -> l
                     "start": float(buf[0]["start"]),
                     "end": max(float(buf[-1]["end"]), float(buf[0]["start"]) + 0.25),
                     "text": " ".join(str(x["text"]).strip() for x in buf if str(x["text"]).strip()),
+                    "speaker": str(item.get("speaker") or speaker),
                 }
             )
             buf = []
@@ -380,49 +528,223 @@ def _group_word_cues(word_events: list[dict[str, Any]], max_words: int = 3) -> l
                 "start": float(buf[0]["start"]),
                 "end": max(float(buf[-1]["end"]), float(buf[0]["start"]) + 0.25),
                 "text": " ".join(str(x["text"]).strip() for x in buf if str(x["text"]).strip()),
+                "speaker": str(buf[0].get("speaker") or speaker),
             }
         )
     return cues
 
 
-def build_proportional_cues(text: str, duration: float, words_per_cue: int = 3) -> list[dict[str, Any]]:
-    """Splits text evenly across total audio duration into readable caption chunks."""
+def build_proportional_cues(
+    text: str,
+    duration: float,
+    words_per_cue: int = 3,
+    *,
+    start_offset: float = 0.0,
+    speaker: str = "narrator",
+) -> list[dict[str, Any]]:
+    """Splits text evenly across a duration window into readable speaker-tagged caption chunks."""
     words = [w for w in re.split(r"\s+", str(text or "").strip()) if w]
-    if not words or duration <= 0.2:
+    if not words or duration <= 0.15:
         return []
-    usable_start = 0.08
-    usable_dur = max(0.5, duration - 0.18)
+    pad_head = min(0.05, duration * 0.08)
+    usable_dur = max(0.25, duration - pad_head - 0.04)
     total_chars = sum(max(2, len(w)) for w in words)
 
     word_events: list[dict[str, Any]] = []
-    cursor = usable_start
+    cursor = start_offset + pad_head
     for word in words:
         piece_dur = usable_dur * (max(2, len(word)) / total_chars)
-        word_events.append({"start": cursor, "end": cursor + piece_dur, "text": word})
+        word_events.append(
+            {
+                "start": cursor,
+                "end": cursor + piece_dur,
+                "text": word,
+                "speaker": speaker,
+            }
+        )
         cursor += piece_dur
-    return _group_word_cues(word_events, max_words=words_per_cue)
+    return _group_word_cues(word_events, max_words=words_per_cue, speaker=speaker)
 
 
-async def _edge_tts_stream(text: str, voice_name: str, rate_pct: str, out_mp3: Path) -> list[dict[str, Any]]:
-    edge_tts = importlib.import_module("edge_tts")
+def _find_kokoro_files() -> Optional[tuple[Path, Path]]:
+    candidates: list[Path] = []
+    env_dir = os.getenv("KOKORO_CACHE_DIR", "").strip()
+    if env_dir:
+        candidates.append(Path(env_dir))
+    candidates.append(Path.home() / ".cache" / "kokoro")
+    candidates.append(ASSETS_DIR / "kokoro")
+    for folder in candidates:
+        if not folder.is_dir():
+            continue
+        voices_path = folder / "voices-v1.0.bin"
+        if not (voices_path.is_file() and voices_path.stat().st_size > 100_000):
+            continue
+        for model_name in ("kokoro-v1.0.int8.onnx", "kokoro-v1.0.fp16.onnx", "kokoro-v1.0.onnx"):
+            model_path = folder / model_name
+            if model_path.is_file() and model_path.stat().st_size > 1_000_000:
+                return model_path, voices_path
+    return None
+
+
+def _load_kokoro_engine() -> Any:
+    files = _find_kokoro_files()
+    if not files:
+        return None
     try:
-        communicate = edge_tts.Communicate(text, voice_name, rate=rate_pct, boundary="WordBoundary")
-    except TypeError:
-        communicate = edge_tts.Communicate(text, voice_name, rate=rate_pct)
+        kokoro_mod = importlib.import_module("kokoro_onnx")
+        return kokoro_mod.Kokoro(str(files[0]), str(files[1]))
+    except Exception as exc:
+        print(f"    warning: Kokoro-82M init failed ({type(exc).__name__}); using fallback TTS")
+        return None
 
-    word_events: list[dict[str, Any]] = []
+
+def _write_pcm_wav(wav_path: Path, samples: Any, sample_rate: int) -> None:
+    try:
+        sf = importlib.import_module("soundfile")
+        sf.write(str(wav_path), samples, int(sample_rate))
+        return
+    except Exception:
+        pass
+    pcm = bytearray()
+    for sample in list(samples):
+        clamped = max(-1.0, min(1.0, float(sample)))
+        pcm.extend(struct.pack("<h", int(round(clamped * 32767.0))))
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(int(sample_rate))
+        wf.writeframes(bytes(pcm))
+
+
+async def _edge_tts_stream(text: str, voice_name: str, rate_pct: str, out_mp3: Path) -> None:
+    edge_tts = importlib.import_module("edge_tts")
+    communicate = edge_tts.Communicate(text, voice_name, rate=rate_pct)
     with open(out_mp3, "wb") as handle:
         async for chunk in communicate.stream():
-            ctype = chunk.get("type")
-            if ctype == "audio" and chunk.get("data"):
+            if chunk.get("type") == "audio" and chunk.get("data"):
                 handle.write(chunk["data"])
-            elif ctype in {"WordBoundary", "SentenceBoundary"}:
-                offset_s = float(chunk.get("offset") or 0) / 10_000_000.0
-                dur_s = max(0.12, float(chunk.get("duration") or 0) / 10_000_000.0)
-                piece = str(chunk.get("text") or "").strip()
-                if piece:
-                    word_events.append({"start": offset_s, "end": offset_s + dur_s, "text": piece})
-    return word_events
+
+
+def _synthesize_segment_audio(
+    seg_text: str,
+    speaker: str,
+    voice_rate: float,
+    language: str,
+    out_base: Path,
+    *,
+    kokoro_engine: Any = None,
+    state: Optional[dict[str, bool]] = None,
+) -> tuple[Path, float, str]:
+    vspec = HERO_VOICES.get(speaker, HERO_VOICES["narrator"])
+    is_english = str(language).lower().startswith("en")
+    rate_scale = max(0.85, min(1.25, float(voice_rate or 1.0) / 1.05))
+
+    # Tier 1: Local neural Kokoro-82M (5 true distinct English character voices)
+    if is_english and kokoro_engine is not None:
+        try:
+            wav_path = out_base.with_suffix(".wav")
+            speed = max(0.8, min(1.35, float(vspec["kokoro_speed"]) * rate_scale))
+            samples, sample_rate = kokoro_engine.create(
+                seg_text,
+                voice=vspec["kokoro_voice"],
+                speed=speed,
+                lang=vspec["kokoro_lang"],
+            )
+            _write_pcm_wav(wav_path, samples, int(sample_rate))
+            dur, _sr = _probe_audio_info(wav_path)
+            if dur > 0.15:
+                return wav_path, dur, "kokoro-82m"
+        except Exception as exc:
+            print(f"    warning: Kokoro TTS ({speaker}) failed ({type(exc).__name__})")
+
+    # Tier 2: Edge-TTS (5 distinct Microsoft neural voices)
+    if not (state and state.get("edge_blocked")):
+        voice_name = vspec["edge_voice"] if is_english else (
+            "ru-RU-DmitryNeural" if speaker in {"bruno", "ollie", "narrator"} else "ru-RU-SvetlanaNeural"
+        )
+        pct = round((float(voice_rate or 1.0) - 1.0) * 100)
+        rate_str = f"{pct:+d}%"
+        try:
+            mp3_path = out_base.with_suffix(".mp3")
+            asyncio.run(_edge_tts_stream(seg_text, voice_name, rate_str, mp3_path))
+            if mp3_path.is_file() and mp3_path.stat().st_size >= 512:
+                dur, _sr = _probe_audio_info(mp3_path)
+                if dur > 0.15:
+                    return mp3_path, dur, "edge-tts"
+        except Exception as exc:
+            print(f"    warning: Edge-TTS ({speaker}/{voice_name}) failed ({type(exc).__name__})")
+            if state is not None:
+                state["edge_blocked"] = True
+
+    # Tier 3: gTTS + accent/pitch shaping so every character remains distinctly recognizable
+    gtts_mod = importlib.import_module("gtts")
+    raw_mp3 = out_base.with_name(out_base.name + "_raw.mp3")
+    tts_lang = "en" if is_english else "ru"
+    tts_tld = vspec["gtts_tld"] if is_english else "ru"
+    gtts_mod.gTTS(text=seg_text, lang=tts_lang, tld=tts_tld, slow=False).save(str(raw_mp3))
+    if not raw_mp3.is_file() or raw_mp3.stat().st_size < 512:
+        raise RuntimeError(f"gTTS failed to write audio for {speaker}")
+
+    raw_dur, raw_sr = _probe_audio_info(raw_mp3)
+    pitch = float(vspec.get("pitch_factor") or 1.0)
+    if is_english and abs(pitch - 1.0) > 0.02 and shutil.which("ffmpeg"):
+        shaped_wav = out_base.with_suffix(".wav")
+        tempo = 1.0 / pitch
+        af = f"asetrate={raw_sr * pitch:.1f},aresample={raw_sr},atempo={tempo:.4f}"
+        cmd = [
+            "ffmpeg", "-y", "-hide_banner", "-v", "error",
+            "-i", str(raw_mp3), "-af", af, str(shaped_wav),
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        if res.returncode == 0 and shaped_wav.is_file():
+            dur, _sr = _probe_audio_info(shaped_wav)
+            if dur > 0.15:
+                return shaped_wav, dur, "gTTS+pitch"
+
+    if raw_dur <= 0.15:
+        raise RuntimeError(f"synthesized segment audio for {speaker} has zero duration")
+    return raw_mp3, raw_dur, "gTTS"
+
+
+def _concat_audio_segments(
+    piece_paths: list[Path],
+    out_mp3: Path,
+    pause_gap: float = 0.08,
+) -> float:
+    if not piece_paths:
+        raise RuntimeError("no narration audio segments to concatenate")
+    if len(piece_paths) == 1:
+        cmd = [
+            "ffmpeg", "-y", "-hide_banner", "-v", "error",
+            "-i", str(piece_paths[0]),
+            "-af", "aresample=24000,aformat=channel_layouts=mono",
+            "-c:a", "libmp3lame", "-q:a", "2",
+            str(out_mp3),
+        ]
+    else:
+        inputs: list[str] = []
+        filter_parts: list[str] = []
+        concat_labels: list[str] = []
+        last_idx = len(piece_paths) - 1
+        for i, p in enumerate(piece_paths):
+            inputs.extend(["-i", str(p)])
+            tail = f",apad=pad_dur={pause_gap:.3f}" if i < last_idx and pause_gap > 0 else ""
+            filter_parts.append(f"[{i}:a]aresample=24000,aformat=channel_layouts=mono{tail}[a{i}]")
+            concat_labels.append(f"[a{i}]")
+        filter_graph = ";".join(filter_parts) + f";{''.join(concat_labels)}concat=n={len(piece_paths)}:v=0:a=1[out]"
+        cmd = [
+            "ffmpeg", "-y", "-hide_banner", "-v", "error",
+            *inputs,
+            "-filter_complex", filter_graph,
+            "-map", "[out]",
+            "-c:a", "libmp3lame", "-q:a", "2",
+            str(out_mp3),
+        ]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=180, stdin=subprocess.DEVNULL)
+    if res.returncode != 0 or not out_mp3.is_file() or out_mp3.stat().st_size < 1024:
+        raise RuntimeError(f"audio segment concat failed: {(res.stderr or '')[:240]}")
+    dur, _sr = _probe_audio_info(out_mp3)
+    return dur
 
 
 def synthesize_narration_and_captions(
@@ -433,37 +755,66 @@ def synthesize_narration_and_captions(
     out_mp3: Path,
     words_per_cue: int = 3,
 ) -> tuple[float, list[dict[str, Any]], str]:
-    """Synthesizes speech via Edge-TTS (with automatic gTTS fallback) + timed caption cues."""
+    """Synthesizes multi-voice character dialogue + timed speaker-tagged caption cues."""
+    del voice_name  # Speaker cast comes from HERO_VOICES
     out_mp3.parent.mkdir(parents=True, exist_ok=True)
-    pct = round((float(voice_rate or 1.0) - 1.0) * 100)
-    rate_str = f"{pct:+d}%"
-    fallback_voice = "en-US-AriaNeural" if voice_name == "en-US-AndrewNeural" else "en-US-AndrewNeural"
-    if language == "ru":
-        fallback_voice = "ru-RU-DmitryNeural" if voice_name != "ru-RU-DmitryNeural" else "ru-RU-SvetlanaNeural"
+    work_audio = out_mp3.parent / "voice_parts"
+    work_audio.mkdir(parents=True, exist_ok=True)
 
-    for candidate_voice in (voice_name, fallback_voice):
-        try:
-            events = asyncio.run(_edge_tts_stream(text, candidate_voice, rate_str, out_mp3))
-            if out_mp3.is_file() and out_mp3.stat().st_size >= 1024:
-                duration = _probe_audio_duration(out_mp3)
-                if duration > 0.5:
-                    cues = _group_word_cues(events, max_words=words_per_cue)
-                    if not cues:
-                        cues = build_proportional_cues(text, duration, words_per_cue=words_per_cue)
-                    return duration, cues, f"edge-tts ({candidate_voice})"
-        except Exception as exc:
-            print(f"    warning: Edge-TTS ({candidate_voice}) failed ({type(exc).__name__})")
+    segments = parse_dialogue_segments(text)
+    if not segments:
+        raise RuntimeError("no speakable segments found in script")
 
-    gtts_mod = importlib.import_module("gtts")
-    tts_lang = "en" if str(language).lower().startswith("en") else "ru"
-    gtts_mod.gTTS(text=text, lang=tts_lang, slow=False).save(str(out_mp3))
-    if not out_mp3.is_file() or out_mp3.stat().st_size < 1024:
-        raise RuntimeError("gTTS failed to write narration audio")
-    duration = _probe_audio_duration(out_mp3)
-    if duration <= 0.5:
-        raise RuntimeError("synthesized narration audio has zero duration")
-    cues = build_proportional_cues(text, duration, words_per_cue=words_per_cue)
-    return duration, cues, f"gTTS (lang={tts_lang})"
+    kokoro_engine = _load_kokoro_engine() if str(language).lower().startswith("en") else None
+    state = {"edge_blocked": False}
+    pause_gap = 0.08
+
+    piece_paths: list[Path] = []
+    piece_durations: list[float] = []
+    backends_used: list[str] = []
+    speakers_used: list[str] = []
+
+    for idx, seg in enumerate(segments):
+        seg_path, seg_dur, backend = _synthesize_segment_audio(
+            seg["text"],
+            seg["speaker"],
+            voice_rate,
+            language,
+            work_audio / f"part_{idx:03d}_{seg['speaker']}",
+            kokoro_engine=kokoro_engine,
+            state=state,
+        )
+        piece_paths.append(seg_path)
+        piece_durations.append(seg_dur)
+        if backend not in backends_used:
+            backends_used.append(backend)
+        if seg["speaker"] not in speakers_used:
+            speakers_used.append(seg["speaker"])
+
+    total_dur = _concat_audio_segments(piece_paths, out_mp3, pause_gap=pause_gap)
+    if total_dur <= 0.5:
+        raise RuntimeError("concatenated narration audio has zero duration")
+
+    raw_sum = sum(piece_durations) + max(0, len(piece_durations) - 1) * pause_gap
+    drift_scale = (total_dur / raw_sum) if raw_sum > 0 else 1.0
+
+    cues: list[dict[str, Any]] = []
+    cursor = 0.0
+    for seg, seg_dur in zip(segments, piece_durations, strict=True):
+        scaled_dur = seg_dur * drift_scale
+        cues.extend(
+            build_proportional_cues(
+                seg["text"],
+                scaled_dur,
+                words_per_cue=words_per_cue,
+                start_offset=cursor,
+                speaker=seg["speaker"],
+            )
+        )
+        cursor += scaled_dur + (pause_gap * drift_scale)
+
+    summary = f"{'/'.join(backends_used)} ({len(speakers_used)} voices: {', '.join(speakers_used)})"
+    return total_dur, cues, summary
 
 
 def _format_ass_time(seconds: float) -> str:
@@ -493,7 +844,7 @@ def write_ass_subtitles(
     theme: Any,
     font_family: str = "Anton",
 ) -> Path:
-    """Writes styled `.ass` subtitles safe for Shorts (9:16) and Long (16:9)."""
+    """Writes speaker-colored `.ass` subtitles safe for Shorts (9:16) and Long (16:9)."""
     ass_path.parent.mkdir(parents=True, exist_ok=True)
     play_w, play_h = (1080, 1920) if kind == "short" else (1920, 1080)
     fontsize = 70 if kind == "short" else 56
@@ -522,7 +873,7 @@ def write_ass_subtitles(
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
-    for idx, cue in enumerate(cues):
+    for cue in cues:
         start_s = float(cue.get("start") or 0.0)
         end_s = max(start_s + 0.15, float(cue.get("end") or start_s + 0.5))
         raw_text = re.sub(r"\s+", " ", str(cue.get("text") or "")).strip()
@@ -531,9 +882,10 @@ def write_ass_subtitles(
         safe = raw_text.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
         if kind == "short":
             safe = safe.upper()
-            # Alternate bright white and warm gold on short bursts for visual pop
-            if idx % 2 == 1:
-                safe = "{\\c&H003CEBFF&}" + safe
+        speaker = str(cue.get("speaker") or "narrator")
+        if speaker != "narrator" and speaker in HERO_VOICES:
+            ass_col = _ass_color(str(HERO_VOICES[speaker]["subtitle_color"]))
+            safe = "{\\c" + ass_col + "}" + safe
         lines.append(f"Dialogue: 0,{_format_ass_time(start_s)},{_format_ass_time(end_s)},Default,,0,0,0,,{safe}")
 
     ass_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -600,7 +952,6 @@ def _allocate_scene_durations(scenes: list[dict[str, Any]], total_duration: floa
 
 def _render_clip_segment(clip_path: Path, out_mp4: Path, duration: float, width: int, height: int) -> None:
     if width < height:
-        # 9:16 Short: full 1080px-wide 3D clip layered cleanly on living blurred 9:16 fill so no hero is cropped off
         vf = (
             f"split[bg][fg];"
             f"[bg]scale={width}:{height}:force_original_aspect_ratio=increase,"
@@ -649,7 +1000,6 @@ def _render_image_segment(
     frames = max(30, int(round(duration * 30)))
     up_w, up_h = width * 2, height * 2
 
-    # Four gentle Ken Burns paths on pre-upscaled 2x frame for zero integer-rounding jitter
     mode = motion_idx % 4
     if mode == 0:
         z_expr = "min(zoom+0.0011,1.14)"
@@ -707,7 +1057,7 @@ def render_storybook_video(
     theme: Any,
     language: str = "en",
 ) -> Path:
-    """Renders a complete Menderwood cartoon episode / Short from 3D clips, AI scenes & canon art."""
+    """Renders a complete Menderwood cartoon episode / Short from 3D clips, AI scenes & 5-voice audio."""
     import pipeline
 
     started = time.time()
@@ -750,6 +1100,13 @@ def render_storybook_video(
     hf_token = getattr(cfg, "hf_token", "") or os.getenv("HF_TOKEN", "")
     poll_key = getattr(cfg, "pollinations_api_key", "") or os.getenv("POLLINATIONS_API_KEY", "")
 
+    all_clips = list_bundled_clips()
+    used_clips: set[str] = {
+        Path(sc["clip_path"]).name
+        for sc in scenes
+        if sc["kind"] == "clip" and sc["clip_path"]
+    }
+
     segment_paths: list[Path] = []
     ai_ok_count = 0
     for idx, (sc, seg_dur) in enumerate(zip(scenes, durations, strict=True)):
@@ -772,13 +1129,22 @@ def render_storybook_video(
             if used_ai:
                 ai_ok_count += 1
                 print(f"  scene {idx + 1}/{len(scenes)} [AI 3D] ({seg_dur:.1f}s)")
+                _render_image_segment(img_path, seg_mp4, seg_dur, width, height, motion_idx=idx)
             else:
-                fb_asset = Path(sc["fallback_asset"])
-                if not fb_asset.is_file():
-                    raise pipeline.RenderError(f"missing canonical hero fallback asset: {fb_asset}")
-                shutil.copy2(fb_asset, img_path)
-                print(f"  scene {idx + 1}/{len(scenes)} [CANON ART] {fb_asset.name} ({seg_dur:.1f}s)")
-            _render_image_segment(img_path, seg_mp4, seg_dur, width, height, motion_idx=idx)
+                # When AI generation falls back, interleave unused 3D clips on even middle beats for dynamic pacing
+                unused = [c for c in all_clips if c.name not in used_clips]
+                if sc["role"] != "cta" and unused and idx % 2 == 0 and seg_dur <= 6.5:
+                    alt_clip = choose_clip_for_text(sc["text"], unused, index=idx) or unused[0]
+                    used_clips.add(alt_clip.name)
+                    _render_clip_segment(alt_clip, seg_mp4, seg_dur, width, height)
+                    print(f"  scene {idx + 1}/{len(scenes)} [3D CLIP] {alt_clip.name} ({seg_dur:.1f}s)")
+                else:
+                    fb_asset = Path(sc["fallback_asset"])
+                    if not fb_asset.is_file():
+                        raise pipeline.RenderError(f"missing canonical hero fallback asset: {fb_asset}")
+                    shutil.copy2(fb_asset, img_path)
+                    print(f"  scene {idx + 1}/{len(scenes)} [CANON ART] {fb_asset.name} ({seg_dur:.1f}s)")
+                    _render_image_segment(img_path, seg_mp4, seg_dur, width, height, motion_idx=idx)
         segment_paths.append(seg_mp4)
 
     concat_list = work_dir / "concat.txt"

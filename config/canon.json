@@ -199,5 +199,61 @@
       "negative_prompt_en": "NO aviator goggles, NO goggles on forehead, NO chest compass, NO compass pendant, NO purple feathers, NO lavender feathers, NO yellow hard hat, NO red bandana, NO blue overalls, NO shoes, NO 2D flat cartoon, NO watermark.",
       "status": "ANCHOR_LOCKED_V1"
     }
+  },
+  "voices": {
+    "narrator": {
+      "label": "Narrator",
+      "kokoro_voice": "am_michael",
+      "kokoro_lang": "en-us",
+      "kokoro_speed": 1.04,
+      "edge_voice": "en-US-AndrewNeural",
+      "gtts_tld": "com",
+      "pitch_factor": 1.0,
+      "subtitle_color": "#FFFFFF"
+    },
+    "spark": {
+      "hero_id": "CHAR_SPARK_V1",
+      "description": "Energetic young female hedgehog inventor, bright lively US girl voice",
+      "kokoro_voice": "af_bella",
+      "kokoro_lang": "en-us",
+      "kokoro_speed": 1.12,
+      "edge_voice": "en-US-AnaNeural",
+      "gtts_tld": "com",
+      "pitch_factor": 1.12,
+      "subtitle_color": "#FFEB3C"
+    },
+    "bruno": {
+      "hero_id": "CHAR_BRUNO_V1",
+      "description": "Tallest friendly male beaver builder, warm hearty deep US male voice",
+      "kokoro_voice": "am_adam",
+      "kokoro_lang": "en-us",
+      "kokoro_speed": 0.96,
+      "edge_voice": "en-US-ChristopherNeural",
+      "gtts_tld": "ca",
+      "pitch_factor": 0.88,
+      "subtitle_color": "#7AD2FF"
+    },
+    "bonnie": {
+      "hero_id": "CHAR_BONNIE_V1",
+      "description": "Cheerful curious female panda explorer, warm playful US girl voice",
+      "kokoro_voice": "af_sarah",
+      "kokoro_lang": "en-us",
+      "kokoro_speed": 1.08,
+      "edge_voice": "en-US-AriaNeural",
+      "gtts_tld": "com.au",
+      "pitch_factor": 1.07,
+      "subtitle_color": "#FF9080"
+    },
+    "ollie": {
+      "hero_id": "CHAR_OLLIE_V1",
+      "description": "Small clever brown owl professor, crisp British professor voice",
+      "kokoro_voice": "bm_george",
+      "kokoro_lang": "en-gb",
+      "kokoro_speed": 1.02,
+      "edge_voice": "en-GB-RyanNeural",
+      "gtts_tld": "co.uk",
+      "pitch_factor": 1.04,
+      "subtitle_color": "#88F078"
+    }
   }
 }

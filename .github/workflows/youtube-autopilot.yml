@@ -173,7 +173,7 @@ jobs:
             echo "::group::apt attempt ${attempt}"
             sudo rm -rf /var/lib/apt/lists/* || true
             if timeout 240 sudo apt-get update -qq "${APT_OPTS[@]}" \
-               && timeout 240 sudo apt-get install -y -qq --no-install-recommends "${APT_OPTS[@]}" ffmpeg fonts-dejavu-core; then
+               && timeout 240 sudo apt-get install -y -qq --no-install-recommends "${APT_OPTS[@]}" ffmpeg fonts-dejavu-core libsndfile1; then
               ok=1
               echo "::endgroup::"
               break
@@ -192,7 +192,42 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: tubeflow-pip-storybook-v1
+          key: tubeflow-pip-storybook-v2
+
+      - name: Cache Kokoro-82M voices
+        if: github.event_name == 'schedule' || inputs.mode == 'production'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/kokoro
+          key: tubeflow-kokoro-v1.0-int8
+
+      - name: Download Kokoro-82M voice models
+        if: github.event_name == 'schedule' || inputs.mode == 'production'
+        env:
+          VIDEO_ENGINE: ${{ vars.VIDEO_ENGINE || 'storybook' }}
+        run: |
+          set -euo pipefail
+          KOKORO_DIR="$HOME/.cache/kokoro"
+          echo "KOKORO_CACHE_DIR=$KOKORO_DIR" >> "$GITHUB_ENV"
+          if [ "${VIDEO_ENGINE:-storybook}" != "storybook" ]; then
+            exit 0
+          fi
+          mkdir -p "$KOKORO_DIR"
+          if [ ! -s "$KOKORO_DIR/kokoro-v1.0.int8.onnx" ]; then
+            curl -fsSL -L -o "$KOKORO_DIR/kokoro-v1.0.int8.onnx" \
+              "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx" \
+              || curl -fsSL -L -o "$KOKORO_DIR/kokoro-v1.0.int8.onnx" \
+              "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.int8.onnx" \
+              || rm -f "$KOKORO_DIR/kokoro-v1.0.int8.onnx"
+          fi
+          if [ ! -s "$KOKORO_DIR/voices-v1.0.bin" ]; then
+            curl -fsSL -L -o "$KOKORO_DIR/voices-v1.0.bin" \
+              "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin" \
+              || curl -fsSL -L -o "$KOKORO_DIR/voices-v1.0.bin" \
+              "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin" \
+              || rm -f "$KOKORO_DIR/voices-v1.0.bin"
+          fi
+          ls -lh "$KOKORO_DIR" || true
 
       - name: Cache Whisper model
         if: (github.event_name == 'schedule' || inputs.mode == 'production') && vars.VIDEO_ENGINE == 'mpt'

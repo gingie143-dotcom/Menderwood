@@ -579,6 +579,37 @@ class MptConfigTests(unittest.TestCase):
                 rendered = storyboard.render_storybook_video(cfg, "short", script, cfg.shorts_theme, language="en")
             self.assertTrue(rendered.is_file())
 
+    def test_parse_dialogue_segments_and_speaker_colors(self):
+        sample = (
+            'In Menderwood, Spark grinned, "Let us build a bridge!" '
+            '"Hold the oak beam steady!" Bruno yelled while tapping his hat. '
+            'Bonnie giggled, "I brought snacks!" before "Careful now," whispered Ollie.'
+        )
+        segments = storyboard.parse_dialogue_segments(sample)
+        speakers = [seg["speaker"] for seg in segments]
+        self.assertIn("narrator", speakers)
+        self.assertIn("spark", speakers)
+        self.assertIn("bruno", speakers)
+        self.assertIn("bonnie", speakers)
+        self.assertIn("ollie", speakers)
+
+        with tempfile.TemporaryDirectory(prefix="tubeflow-ass-col-") as tmp:
+            cues = [
+                {"start": 0.0, "end": 1.5, "text": "In Menderwood", "speaker": "narrator"},
+                {"start": 1.6, "end": 3.0, "text": "Hold steady!", "speaker": "bruno"},
+                {"start": 3.1, "end": 4.5, "text": "Careful now", "speaker": "ollie"},
+            ]
+            ass_file = storyboard.write_ass_subtitles(
+                cues,
+                Path(tmp) / "speaker.ass",
+                "short",
+                pipeline.default_short_theme(),
+                font_family="Anton",
+            )
+            text = ass_file.read_text(encoding="utf-8")
+            self.assertIn("{\\c&H00FFD27A}HOLD STEADY!", text)
+            self.assertIn("{\\c&H0078F088}CAREFUL NOW", text)
+
 
 class YouTubeApiMockTests(unittest.TestCase):
     def test_parse_iso8601_duration(self):
