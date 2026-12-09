@@ -186,13 +186,59 @@ def choose_clip_for_text(text: str, clips: list[Path], index: int = 0) -> Option
     return clips[index % len(clips)]
 
 
+EXPLICIT_CUED_RE = re.compile(
+    r"(?:^|(?<=[\s.!?;]))\b(Spark|Bruno|Bonnie|Ollie|Спарк|Бруно|Бонни|Оли)\s*:\s*",
+    re.IGNORECASE,
+)
+
+SPEAKER_ALIASES: dict[str, str] = {
+    "spark": "spark",
+    "спарк": "spark",
+    "bruno": "bruno",
+    "бруно": "bruno",
+    "bonnie": "bonnie",
+    "бонни": "bonnie",
+    "ollie": "ollie",
+    "оли": "ollie",
+}
+
+
+def _strip_outer_quotes(text: str) -> str:
+    clean = str(text or "").strip()
+    m_quoted = re.match(r'^["\u201c\u00ab](.+?)["\u201d\u00bb][\s.]*$', clean)
+    if m_quoted:
+        return m_quoted.group(1).strip()
+    return clean.strip('"\u201c\u201d\u00ab\u00bb').strip()
+
+
 def parse_dialogue_segments(text: str) -> list[dict[str, Any]]:
     """Splits narration into spoken segments attributed to strictly 4 hero voices (Ollie hosts narration)."""
     cleaned = re.sub(r"\s+", " ", str(text or "")).strip()
     if not cleaned:
         return []
 
-    segments: list[dict[str, Any]] = []
+    explicit_matches = list(EXPLICIT_CUED_RE.finditer(cleaned))
+    if len(explicit_matches) >= 2:
+        segments: list[dict[str, Any]] = []
+        prefix = cleaned[:explicit_matches[0].start()].strip()
+        if re.search(r"[A-Za-zА-Яа-я0-9]", prefix):
+            segments.append(
+                {
+                    "speaker": DEFAULT_HOST_SPEAKER,
+                    "text": _strip_outer_quotes(prefix),
+                    "is_quote": False,
+                }
+            )
+        for idx, match in enumerate(explicit_matches):
+            raw_name = match.group(1).lower()
+            speaker = SPEAKER_ALIASES.get(raw_name, DEFAULT_HOST_SPEAKER)
+            end_pos = explicit_matches[idx + 1].start() if idx + 1 < len(explicit_matches) else len(cleaned)
+            spoken = _strip_outer_quotes(cleaned[match.end():end_pos])
+            if re.search(r"[A-Za-zА-Яа-я0-9]", spoken):
+                segments.append({"speaker": speaker, "text": spoken, "is_quote": True})
+        return segments
+
+    segments = []
     cursor = 0
     for match in re.finditer(r'"([^"]+)"', cleaned):
         before = cleaned[cursor:match.start()].strip()
@@ -710,7 +756,7 @@ def _synthesize_segment_audio(
 def _concat_audio_segments(
     piece_paths: list[Path],
     out_mp3: Path,
-    pause_gap: float = 0.08,
+    pause_gap: float = 0.04,
 ) -> float:
     if not piece_paths:
         raise RuntimeError("no narration audio segments to concatenate")
@@ -755,6 +801,7 @@ def synthesize_narration_and_captions(
     language: str,
     out_mp3: Path,
     words_per_cue: int = 3,
+    segments_out: Optional[list[dict[str, Any]]] = None,
 ) -> tuple[float, list[dict[str, Any]], str]:
     """Synthesizes multi-voice character dialogue + timed speaker-tagged caption cues."""
     del voice_name  # Speaker cast comes from HERO_VOICES
@@ -768,7 +815,7 @@ def synthesize_narration_and_captions(
 
     kokoro_engine = _load_kokoro_engine() if str(language).lower().startswith("en") else None
     state = {"edge_blocked": False}
-    pause_gap = 0.08
+    pause_gap = 0.04
 
     piece_paths: list[Path] = []
     piece_durations: list[float] = []
@@ -803,17 +850,31 @@ def synthesize_narration_and_captions(
     cursor = 0.0
     for seg, seg_dur in zip(segments, piece_durations, strict=True):
         scaled_dur = seg_dur * drift_scale
+        step_pause = pause_gap * drift_scale
+        turn_start = cursor
+        turn_end = cursor + scaled_dur
+        if segments_out is not None:
+            segments_out.append(
+                {
+                    "speaker": seg["speaker"],
+                    "text": seg["text"],
+                    "is_quote": bool(seg.get("is_quote")),
+                    "start": turn_start,
+                    "end": turn_end,
+                    "duration": scaled_dur,
+                }
+            )
         cues.extend(
             build_proportional_cues(
                 seg["text"],
                 scaled_dur,
                 words_per_cue=words_per_cue,
-                start_offset=cursor,
+                start_offset=turn_start,
                 speaker=seg["speaker"],
                 is_quote=bool(seg.get("is_quote")),
             )
         )
-        cursor += scaled_dur + (pause_gap * drift_scale)
+        cursor += scaled_dur + step_pause
 
     summary = f"{'/'.join(backends_used)} ({len(speakers_used)} voices: {', '.join(speakers_used)})"
     return total_dur, cues, summary
@@ -846,13 +907,15 @@ def write_ass_subtitles(
     theme: Any,
     font_family: str = "Anton",
 ) -> Path:
-    """Writes speaker-colored `.ass` subtitles safe for Shorts (9:16) and Long (16:9)."""
+    """Writes animated speaker-colored `.ass` subtitles + top SpeakerTag badge."""
     ass_path.parent.mkdir(parents=True, exist_ok=True)
     play_w, play_h = (1080, 1920) if kind == "short" else (1920, 1080)
-    fontsize = 70 if kind == "short" else 56
+    fontsize = 72 if kind == "short" else 56
     outline = 5 if kind == "short" else 4
     margin_v = 470 if kind == "short" else 88
     margin_lr = 95 if kind == "short" else 110
+    tag_size = 50 if kind == "short" else 36
+    tag_margin_v = 175 if kind == "short" else 44
 
     primary_col = _ass_color(getattr(theme, "text_fore_color", "#FFFFFF"), "&H00FFFFFF")
     outline_col = _ass_color(getattr(theme, "stroke_color", "#000000"), "&H00000000")
@@ -871,10 +934,13 @@ def write_ass_subtitles(
         "Alignment, MarginL, MarginR, MarginV, Encoding",
         f"Style: Default,{font_family},{fontsize},{primary_col},&H0000D7FF,{outline_col},&H90000000,"
         f"-1,0,0,0,100,100,0,0,1,{outline},2,2,{margin_lr},{margin_lr},{margin_v},1",
+        f"Style: SpeakerTag,{font_family},{tag_size},&H00FFFFFF,&H00000000,{outline_col},&HB0000000,"
+        f"-1,0,0,0,100,100,2,0,1,4,2,8,60,60,{tag_margin_v},1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
+    badge_spans: list[dict[str, Any]] = []
     for cue in cues:
         start_s = float(cue.get("start") or 0.0)
         end_s = max(start_s + 0.15, float(cue.get("end") or start_s + 0.5))
@@ -886,10 +952,31 @@ def write_ass_subtitles(
             safe = safe.upper()
         speaker = str(cue.get("speaker") or DEFAULT_HOST_SPEAKER)
         is_quote = bool(cue.get("is_quote", speaker != DEFAULT_HOST_SPEAKER))
+
+        overrides = ""
+        if kind == "short":
+            overrides += "\\fscx86\\fscy86\\t(0,70,\\fscx108\\fscy108)\\t(70,145,\\fscx100\\fscy100)"
         if is_quote and speaker in HERO_VOICES:
             ass_col = _ass_color(str(HERO_VOICES[speaker]["subtitle_color"]))
-            safe = "{\\c" + ass_col + "}" + safe
+            overrides = f"\\c{ass_col}" + overrides
+            if badge_spans and badge_spans[-1]["speaker"] == speaker and start_s - badge_spans[-1]["end"] <= 0.35:
+                badge_spans[-1]["end"] = max(badge_spans[-1]["end"], end_s)
+            else:
+                badge_spans.append({"speaker": speaker, "start": start_s, "end": end_s})
+
+        if overrides:
+            safe = "{" + overrides + "}" + safe
         lines.append(f"Dialogue: 0,{_format_ass_time(start_s)},{_format_ass_time(end_s)},Default,,0,0,0,,{safe}")
+
+    for span in badge_spans:
+        hero_spec = HERO_VOICES[span["speaker"]]
+        ass_col = _ass_color(str(hero_spec["subtitle_color"]))
+        label = str(hero_spec["label"]).upper()
+        badge_txt = f"{{\\c{ass_col}\\fscx86\\fscy86\\t(0,75,\\fscx100\\fscy100)}}{label}"
+        lines.append(
+            f"Dialogue: 1,{_format_ass_time(span['start'])},{_format_ass_time(span['end'])},"
+            f"SpeakerTag,,0,0,0,,{badge_txt}"
+        )
 
     ass_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return ass_path
@@ -955,11 +1042,13 @@ def _allocate_scene_durations(scenes: list[dict[str, Any]], total_duration: floa
 
 def _render_clip_segment(clip_path: Path, out_mp4: Path, duration: float, width: int, height: int) -> None:
     if width < height:
+        # 9:16 portrait: crop 8% wider zoom into foreground 3D characters for punchier Shorts framing
+        fg_zoom_w = int(width * 1.08)
         vf = (
             f"split[bg][fg];"
             f"[bg]scale={width}:{height}:force_original_aspect_ratio=increase,"
             f"crop={width}:{height},gblur=sigma=28,eq=brightness=-0.06[b];"
-            f"[fg]scale={width}:-2:flags=lanczos[f];"
+            f"[fg]scale={fg_zoom_w}:-2:flags=lanczos,crop={width}:ih:(iw-ow)/2:0[f];"
             f"[b][f]overlay=(W-w)/2:(H-h)*0.36,fps=30,format=yuv420p,setsar=1"
         )
     else:
@@ -1000,26 +1089,26 @@ def _render_image_segment(
     height: int,
     motion_idx: int,
 ) -> None:
-    frames = max(30, int(round(duration * 30)))
+    frames = max(12, int(round(duration * 30)))
     up_w, up_h = width * 2, height * 2
 
     mode = motion_idx % 4
     if mode == 0:
-        z_expr = "min(zoom+0.0011,1.14)"
+        z_expr = "min(1.02+0.0028*on,1.24)"
         x_expr = "iw/2-(iw/zoom/2)"
-        y_expr = "ih/2-(ih/zoom/2)"
+        y_expr = "(ih-ih/zoom)*0.35"
     elif mode == 1:
-        z_expr = "max(1.14-0.0011*on,1.0)"
+        z_expr = "max(1.24-0.0026*on,1.02)"
         x_expr = "iw/2-(iw/zoom/2)"
-        y_expr = "ih/2-(ih/zoom/2)"
+        y_expr = "(ih-ih/zoom)*0.35"
     elif mode == 2:
-        z_expr = "1.12"
+        z_expr = "1.18"
         x_expr = f"(iw-iw/zoom)*(on/{max(1, frames - 1)})"
-        y_expr = "ih/2-(ih/zoom/2)"
+        y_expr = "(ih-ih/zoom)*0.38"
     else:
-        z_expr = "1.12"
+        z_expr = "1.18"
         x_expr = f"(iw-iw/zoom)*(1-on/{max(1, frames - 1)})"
-        y_expr = "ih/2-(ih/zoom/2)"
+        y_expr = "(ih-ih/zoom)*0.38"
 
     if _image_is_wide_in_portrait(image_path, width, height):
         base_prep = (
@@ -1053,6 +1142,93 @@ def _render_image_segment(
         raise RuntimeError(f"image segment ffmpeg error: {(res.stderr or '')[:240]}")
 
 
+def _build_dialogue_synced_shots(
+    kind: str,
+    script: dict[str, Any],
+    turns: list[dict[str, Any]],
+    total_duration: float,
+) -> list[dict[str, Any]]:
+    """Builds rapid visual cuts (max 3.8s in Shorts) synced directly to hero voice turns."""
+    clips = list_bundled_clips()
+    title = str(script.get("title") or "Menderwood Adventure").strip()
+    if not turns:
+        scenes = build_storyboard_scenes(kind, script)
+        durs = _allocate_scene_durations(scenes, total_duration)
+        return [
+            {**sc, "speaker": DEFAULT_HOST_SPEAKER, "duration": dur}
+            for sc, dur in zip(scenes, durs, strict=True)
+        ]
+
+    max_shot_dur = 3.8 if kind == "short" else 5.5
+    raw_shots: list[dict[str, Any]] = []
+    turn_durs = [float(t.get("duration") or max(1.5, total_duration / max(1, len(turns)))) for t in turns]
+    scale = total_duration / max(0.5, sum(turn_durs))
+
+    for t_idx, (turn, td) in enumerate(zip(turns, turn_durs, strict=True)):
+        budget = max(0.8, td * scale)
+        sub_count = max(1, math.ceil(budget / max_shot_dur)) if budget > max_shot_dur else 1
+        sub_dur = budget / sub_count
+        speaker = str(turn.get("speaker") or DEFAULT_HOST_SPEAKER)
+        words = str(turn.get("text") or "").split()
+        chunk_sz = max(1, math.ceil(len(words) / sub_count)) if words else 1
+        for s_idx in range(sub_count):
+            sub_words = words[s_idx * chunk_sz:(s_idx + 1) * chunk_sz]
+            sub_text = " ".join(sub_words) if sub_words else str(turn.get("text") or "")
+            role = (
+                "hook"
+                if (t_idx == 0 and s_idx == 0)
+                else ("cta" if (t_idx == len(turns) - 1 and s_idx == sub_count - 1) else "story")
+            )
+            raw_shots.append(
+                {
+                    "speaker": speaker,
+                    "text": sub_text,
+                    "role": role,
+                    "duration": round(sub_dur, 3),
+                }
+            )
+
+    drift = round(total_duration - sum(sh["duration"] for sh in raw_shots), 3)
+    if raw_shots and abs(drift) >= 0.001:
+        raw_shots[-1]["duration"] = round(max(0.8, raw_shots[-1]["duration"] + drift), 3)
+
+    max_ai = 4 if kind == "short" else 8
+    ai_slots: set[int] = set()
+    if len(raw_shots) > 2:
+        step = max(1, (len(raw_shots) - 2) // max(1, min(max_ai, len(raw_shots) - 2)))
+        for idx in range(1, len(raw_shots) - 1, step):
+            if len(ai_slots) < max_ai:
+                ai_slots.add(idx)
+
+    clip_turn = 0
+    group_card = HEROES_DIR / HERO_ASSETS["group"]
+    for idx, sh in enumerate(raw_shots):
+        speaker = sh["speaker"]
+        hero_card = HEROES_DIR / HERO_ASSETS.get(speaker, HERO_ASSETS[DEFAULT_HOST_SPEAKER])
+        if not hero_card.is_file():
+            hero_card = group_card
+        clip_path: Optional[Path] = None
+
+        if sh["role"] == "hook" and clips:
+            sh_kind = "clip"
+            clip_path = choose_clip_for_text(f"{title} {sh['text']}", clips, index=clip_turn)
+            clip_turn += 1
+        elif sh["role"] == "cta":
+            sh_kind = "hero_card"
+            hero_card = group_card if group_card.is_file() else hero_card
+        elif idx in ai_slots:
+            sh_kind = "ai_scene"
+        else:
+            sh_kind = "hero_card"
+
+        sh["index"] = idx
+        sh["kind"] = sh_kind
+        sh["prompt"] = build_scene_prompt(f"{speaker}: {sh['text']}", title=title)
+        sh["clip_path"] = clip_path
+        sh["fallback_asset"] = hero_card
+    return raw_shots
+
+
 def render_storybook_video(
     cfg: Any,
     kind: str,
@@ -1060,7 +1236,7 @@ def render_storybook_video(
     theme: Any,
     language: str = "en",
 ) -> Path:
-    """Renders a complete Menderwood cartoon episode / Short from 3D clips, AI scenes & 5-voice audio."""
+    """Renders a dynamic Menderwood cartoon Short / episode with 4-voice synced rapid cuts."""
     import pipeline
 
     started = time.time()
@@ -1071,13 +1247,10 @@ def render_storybook_video(
     segs_dir = work_dir / "segments"
     segs_dir.mkdir(parents=True, exist_ok=True)
 
-    scenes = build_storyboard_scenes(kind, script)
-    if not scenes:
-        raise pipeline.RenderError("no story scenes built for script")
-
     spoken_text = pipeline.full_script_text(kind, script)
     audio_path = work_dir / "narration.mp3"
-    words_per_cue = 3 if kind == "short" else 7
+    words_per_cue = 2 if kind == "short" else 7
+    turns: list[dict[str, Any]] = []
     audio_dur, cues, tts_backend = synthesize_narration_and_captions(
         spoken_text,
         theme.voice_name,
@@ -1085,8 +1258,14 @@ def render_storybook_video(
         language,
         audio_path,
         words_per_cue=words_per_cue,
+        segments_out=turns,
     )
-    print(f"  storybook tts ({kind}): {tts_backend}, audio={audio_dur:.1f}s, scenes={len(scenes)}")
+
+    total_video_dur = audio_dur + 0.20
+    shots = _build_dialogue_synced_shots(kind, script, turns, total_video_dur)
+    if not shots:
+        raise pipeline.RenderError("no story shots built for script")
+    print(f"  storybook tts ({kind}): {tts_backend}, audio={audio_dur:.1f}s, shots={len(shots)}")
 
     shared_fonts = cfg.output_dir / "fonts"
     font_family = _ensure_storybook_font(shared_fonts, theme.font_name, cfg.fallback_font_path)
@@ -1097,32 +1276,30 @@ def render_storybook_video(
     ass_path = work_dir / "captions.ass"
     write_ass_subtitles(cues, ass_path, kind, theme, font_family=font_family)
 
-    total_video_dur = audio_dur + 0.25
-    durations = _allocate_scene_durations(scenes, total_video_dur)
-
     hf_token = getattr(cfg, "hf_token", "") or os.getenv("HF_TOKEN", "")
     poll_key = getattr(cfg, "pollinations_api_key", "") or os.getenv("POLLINATIONS_API_KEY", "")
 
     all_clips = list_bundled_clips()
     used_clips: set[str] = {
-        Path(sc["clip_path"]).name
-        for sc in scenes
-        if sc["kind"] == "clip" and sc["clip_path"]
+        Path(sh["clip_path"]).name
+        for sh in shots
+        if sh["kind"] == "clip" and sh["clip_path"]
     }
 
     segment_paths: list[Path] = []
     ai_ok_count = 0
-    for idx, (sc, seg_dur) in enumerate(zip(scenes, durations, strict=True)):
+    for idx, sh in enumerate(shots):
+        seg_dur = float(sh["duration"])
         seg_mp4 = segs_dir / f"seg_{idx:02d}.mp4"
-        if sc["kind"] == "clip" and sc["clip_path"] and Path(sc["clip_path"]).is_file():
-            _render_clip_segment(Path(sc["clip_path"]), seg_mp4, seg_dur, width, height)
-            print(f"  scene {idx + 1}/{len(scenes)} [3D CLIP] {Path(sc['clip_path']).name} ({seg_dur:.1f}s)")
+        if sh["kind"] == "clip" and sh["clip_path"] and Path(sh["clip_path"]).is_file():
+            _render_clip_segment(Path(sh["clip_path"]), seg_mp4, seg_dur, width, height)
+            print(f"  shot {idx + 1}/{len(shots)} [3D CLIP] {Path(sh['clip_path']).name} ({seg_dur:.1f}s)")
         else:
             img_path = work_dir / f"scene_{idx:02d}.jpg"
             used_ai = False
-            if sc["kind"] == "ai_scene":
+            if sh["kind"] == "ai_scene":
                 used_ai = generate_scene_image(
-                    sc["prompt"],
+                    sh["prompt"],
                     img_path,
                     width,
                     height,
@@ -1131,22 +1308,26 @@ def render_storybook_video(
                 )
             if used_ai:
                 ai_ok_count += 1
-                print(f"  scene {idx + 1}/{len(scenes)} [AI 3D] ({seg_dur:.1f}s)")
+                print(f"  shot {idx + 1}/{len(shots)} [AI 3D:{sh['speaker']}] ({seg_dur:.1f}s)")
                 _render_image_segment(img_path, seg_mp4, seg_dur, width, height, motion_idx=idx)
             else:
-                # When AI generation falls back, interleave unused 3D clips on even middle beats for dynamic pacing
                 unused = [c for c in all_clips if c.name not in used_clips]
-                if sc["role"] != "cta" and unused and idx % 2 == 0 and seg_dur <= 6.5:
-                    alt_clip = choose_clip_for_text(sc["text"], unused, index=idx) or unused[0]
+                if sh["role"] != "cta" and unused and idx % 2 == 0 and seg_dur <= 5.5:
+                    alt_clip = choose_clip_for_text(sh["text"], unused, index=idx) or unused[0]
                     used_clips.add(alt_clip.name)
                     _render_clip_segment(alt_clip, seg_mp4, seg_dur, width, height)
-                    print(f"  scene {idx + 1}/{len(scenes)} [3D CLIP] {alt_clip.name} ({seg_dur:.1f}s)")
+                    print(f"  shot {idx + 1}/{len(shots)} [3D CLIP] {alt_clip.name} ({seg_dur:.1f}s)")
+                elif sh["role"] == "cta" and (CLIPS_DIR / "clip_05.mp4").is_file() and "clip_05.mp4" not in used_clips:
+                    end_clip = CLIPS_DIR / "clip_05.mp4"
+                    used_clips.add(end_clip.name)
+                    _render_clip_segment(end_clip, seg_mp4, seg_dur, width, height)
+                    print(f"  shot {idx + 1}/{len(shots)} [3D CLIP] {end_clip.name} ({seg_dur:.1f}s)")
                 else:
-                    fb_asset = Path(sc["fallback_asset"])
+                    fb_asset = Path(sh["fallback_asset"])
                     if not fb_asset.is_file():
                         raise pipeline.RenderError(f"missing canonical hero fallback asset: {fb_asset}")
                     shutil.copy2(fb_asset, img_path)
-                    print(f"  scene {idx + 1}/{len(scenes)} [CANON ART] {fb_asset.name} ({seg_dur:.1f}s)")
+                    print(f"  shot {idx + 1}/{len(shots)} [HERO ART:{sh['speaker']}] {fb_asset.name} ({seg_dur:.1f}s)")
                     _render_image_segment(img_path, seg_mp4, seg_dur, width, height, motion_idx=idx)
         segment_paths.append(seg_mp4)
 
@@ -1177,6 +1358,6 @@ def render_storybook_video(
     pipeline.qa_render(out_mp4, float(info.get("duration") or total_video_dur) if info else total_video_dur, kind)
     print(
         f"  storybook render complete in {time.time() - started:.0f}s "
-        f"(ai_scenes={ai_ok_count}, size={out_mp4.stat().st_size / 1_048_576:.1f} MB)"
+        f"(ai_scenes={ai_ok_count}, shots={len(shots)}, size={out_mp4.stat().st_size / 1_048_576:.1f} MB)"
     )
     return out_mp4

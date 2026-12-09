@@ -912,7 +912,7 @@ def plan_slots(
 # ── Content configuration & Script validation ───────────────────────────────
 
 
-MAX_SHORT_SENTENCE_MARKS = 7
+MAX_SHORT_SENTENCE_MARKS = 14
 
 UNSAFE_PATTERNS = re.compile(
     r"\b("
@@ -1433,25 +1433,24 @@ def generate_short_script_llm(
         "screen-time tips, or talking about the show from the outside. Jump straight inside Menderwood "
         "Village with the heroes living a funny, lively, instructive mini-episode!\n\n"
         f"{canon_block}\n\n"
-        "Write ONE funny and heartwarming YouTube Shorts mini-episode (spoken runtime 20-50 seconds) starring 2-4 of our fixed heroes in action:\n"
+        "Write ONE funny and heartwarming YouTube Shorts mini-episode (spoken runtime 22-38 seconds) written as rapid-fire 4-hero dialogue starring ALL 4 fixed heroes (Spark, Bruno, Bonnie, Ollie):\n"
+        "- Format ALL spoken lines as explicit character cues using exact names + colon + quotes, e.g. Spark: \"...\" Bruno: \"...\" Bonnie: \"...\" Ollie: \"...\" (zero third-person narrator monologue!).\n"
         "- title: catchy episode-style YouTube Shorts title in "
         f"{lang_label}, 15-85 characters.\n"
-        "- hook: 4-14 words in "
-        f"{lang_label}, opening immediately inside the funny mishap or comical setup of the heroes in the first 2 seconds.\n"
-        "- body: 22-65 words in "
-        f"{lang_label}. Show the heroes' comedy traits in action (Spark's 17-gear machines, Bruno's rush/autonomous tail/chewing, "
-        "Bonnie's red button & panda roll, Ollie's foggy round glasses & stump lectures), keep them strictly on-model "
-        "(do NOT invent new main heroes or swap signature items), include a quick funny twist + warm moral, and MUST include "
-        "2-3 short lively quoted hero lines (for example: Spark said, \"...\", Bruno grinned, \"...\", Bonnie laughed, \"...\", or Ollie whispered, \"...\") "
-        "so our multi-voice character cast acts out the mini-episode!\n"
-        "- cta: 3-14 words in "
-        f"{lang_label}, playful episode CTA asking viewers which hero was funniest or to subscribe.\n"
-        "- terms: 3-5 comma-separated ENGLISH Pixabay stock video search phrases (2-4 words each, cozy forest/woodworking/nature/animals/craft scenes).\n\n"
+        "- hook: 4-15 words in "
+        f"{lang_label}, starting right inside the action with 1-2 hero dialogue lines (e.g. Spark: \"...\" Bruno: \"...\").\n"
+        "- body: 25-75 words in "
+        f"{lang_label}, fast punchy back-and-forth exchanges among the heroes with comedy gags (Spark's 17-gear machines, Bruno's rush/autonomous tail/chewing, "
+        "Bonnie's red button & panda roll, Ollie's foggy glasses & lectures), strictly on-model (do NOT invent heroes or swap items), "
+        "ending in a quick funny twist + warm lesson.\n"
+        "- cta: 4-16 words in "
+        f"{lang_label}, spoken by one hero (e.g. Ollie: \"Who caused more chaos? Subscribe to @menderwood!\").\n"
+        "- terms: 3-5 comma-separated ENGLISH stock scene phrases (2-4 words each).\n\n"
         "Return ONLY valid JSON with exact keys: title, hook, body, cta, terms."
     )
     user_prompt = (
         f"Topic: {topic}.\nDo not reuse these titles:\n{avoid_text}\n"
-        "Keep sentence count <= 6 so voiceover flows smoothly with lively comedic timing."
+        "Keep sentence count <= 12 and give Spark, Bruno, Bonnie, and Ollie snappy rhythmic lines."
     )
     raw = _call_gemini_json(cfg, system_prompt, user_prompt, max_tokens=700)
     if not raw:

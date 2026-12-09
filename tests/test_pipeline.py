@@ -551,10 +551,38 @@ class MptConfigTests(unittest.TestCase):
             tmp_dir = Path(tmp)
             cfg = make_config(output_dir=tmp_dir, video_engine="storybook")
 
-            def fake_synth(text_arg, _voice, _rate, _lang, out_mp3, words_per_cue=3):
-                self.assertIn("Menderwood", text_arg)
+            def fake_synth(text_arg, _voice, _rate, _lang, out_mp3, words_per_cue=3, segments_out=None):
+                self.assertIn("menderwood", text_arg.lower())
                 out_mp3.write_bytes(b"ID3" + b"\x00" * 2048)
-                return 18.0, storyboard.build_proportional_cues(text_arg, 18.0, words_per_cue), "mock-tts"
+                segs = storyboard.parse_dialogue_segments(text_arg)
+                self.assertEqual({s["speaker"] for s in segs}, {"spark", "bruno", "bonnie", "ollie"})
+                dur_each = 18.0 / max(1, len(segs))
+                cues = []
+                cursor = 0.0
+                for seg in segs:
+                    if segments_out is not None:
+                        segments_out.append(
+                            {
+                                "speaker": seg["speaker"],
+                                "text": seg["text"],
+                                "is_quote": bool(seg.get("is_quote")),
+                                "start": cursor,
+                                "end": cursor + dur_each,
+                                "duration": dur_each,
+                            }
+                        )
+                    cues.extend(
+                        storyboard.build_proportional_cues(
+                            seg["text"],
+                            dur_each,
+                            words_per_cue,
+                            start_offset=cursor,
+                            speaker=seg["speaker"],
+                            is_quote=bool(seg.get("is_quote")),
+                        )
+                    )
+                    cursor += dur_each
+                return 18.0, cues, "mock-tts"
 
             def fake_clip(_src, out_seg, _dur, _w, _h):
                 out_seg.write_bytes(b"seg")
@@ -595,6 +623,15 @@ class MptConfigTests(unittest.TestCase):
         self.assertIn("ollie", speakers)
         self.assertTrue(any(seg["is_quote"] is False and seg["speaker"] == "ollie" for seg in segments))
 
+        explicit_script = (
+            'Spark: "I wired 17 gears!" Bruno: "Wait, did the roof launch?!" '
+            'Bonnie: "I pressed the red button!" Ollie: "Goodness gracious!"'
+        )
+        cu_segments = storyboard.parse_dialogue_segments(explicit_script)
+        self.assertEqual([s["speaker"] for s in cu_segments], ["spark", "bruno", "bonnie", "ollie"])
+        self.assertEqual(cu_segments[0]["text"], "I wired 17 gears!")
+        self.assertEqual(cu_segments[1]["text"], "Wait, did the roof launch?!")
+
         with tempfile.TemporaryDirectory(prefix="tubeflow-ass-col-") as tmp:
             cues = [
                 {"start": 0.0, "end": 1.5, "text": "In Menderwood", "speaker": "ollie", "is_quote": False},
@@ -609,9 +646,13 @@ class MptConfigTests(unittest.TestCase):
                 font_family="Anton",
             )
             text = ass_file.read_text(encoding="utf-8")
+            self.assertIn("Style: SpeakerTag", text)
             self.assertIn("IN MENDERWOOD\n", text)
-            self.assertIn("{\\c&H00FFD27A}HOLD STEADY!", text)
-            self.assertIn("{\\c&H0078F088}CAREFUL NOW", text)
+            self.assertIn("{\\c&H00FFD27A", text)
+            self.assertIn("{\\c&H0078F088", text)
+            self.assertIn("}HOLD STEADY!", text)
+            self.assertIn("}BRUNO", text)
+            self.assertIn("}OLLIE", text)
 
 
 class YouTubeApiMockTests(unittest.TestCase):
