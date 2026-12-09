@@ -912,7 +912,7 @@ def plan_slots(
 # ── Content configuration & Script validation ───────────────────────────────
 
 
-MAX_SHORT_SENTENCE_MARKS = 14
+MAX_SHORT_SENTENCE_MARKS = 22
 
 UNSAFE_PATTERNS = re.compile(
     r"\b("
@@ -1450,7 +1450,7 @@ def generate_short_script_llm(
     )
     user_prompt = (
         f"Topic: {topic}.\nDo not reuse these titles:\n{avoid_text}\n"
-        "Keep sentence count <= 12 and give Spark, Bruno, Bonnie, and Ollie snappy rhythmic lines."
+        "Keep sentence count <= 18 and give Spark, Bruno, Bonnie, and Ollie snappy rhythmic lines."
     )
     raw = _call_gemini_json(cfg, system_prompt, user_prompt, max_tokens=700)
     if not raw:
