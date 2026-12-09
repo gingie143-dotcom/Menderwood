@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Menderwood Cartoon Storybook Video Renderer (5-Voice Cast + 3D Clips + AI Scenes).
-===================================================================================
+Menderwood Cartoon Storybook Video Renderer (4-Voice Hero Cast + 3D Clips + AI Scenes).
+========================================================================================
 
 Builds lively 9:16 Shorts and 16:9 cartoon episodes from:
 1. Real 3D Menderwood animated clips (`assets/clips/*.mp4`), used in opening hooks & action beats.
 2. Free AI-generated 3D Pixar-style story beat illustrations (Hugging Face `FLUX.1-schnell`
    with optional Pollinations `gen.pollinations.ai`), falling back cleanly to alternating 3D clips
    and beat-matched canonical hero portraits (`assets/heroes/*.jpg`).
-3. 5-voice English character cast (`Narrator`, `Spark`, `Bruno`, `Bonnie`, `Ollie`) synthesized
-   via offline Kokoro-82M Neural TTS -> 5-voice Edge-TTS -> 5-voice accent/pitch-shaped gTTS,
+3. Strictly 4 English hero voices (`Spark`, `Bruno`, `Bonnie`, `Ollie`, with Ollie as the default
+   story host) synthesized via Kokoro-82M Neural TTS -> 4-voice Edge-TTS -> 4-voice shaped gTTS,
    with speaker-colored `.ass` cartoon subtitles and Ken Burns `ffmpeg` motion.
 """
 
@@ -64,17 +64,9 @@ HERO_DESCRIPTORS: dict[str, str] = {
     ),
 }
 
+DEFAULT_HOST_SPEAKER = "ollie"
+
 HERO_VOICES: dict[str, dict[str, Any]] = {
-    "narrator": {
-        "label": "Narrator",
-        "kokoro_voice": "am_michael",
-        "kokoro_lang": "en-us",
-        "kokoro_speed": 1.04,
-        "edge_voice": "en-US-AndrewNeural",
-        "gtts_tld": "com",
-        "pitch_factor": 1.0,
-        "subtitle_color": "#FFFFFF",
-    },
     "spark": {
         "label": "Spark",
         "kokoro_voice": "af_bella",
@@ -194,13 +186,13 @@ def choose_clip_for_text(text: str, clips: list[Path], index: int = 0) -> Option
     return clips[index % len(clips)]
 
 
-def parse_dialogue_segments(text: str) -> list[dict[str, str]]:
-    """Splits narration into spoken segments attributed to Narrator, Spark, Bruno, Bonnie, or Ollie."""
+def parse_dialogue_segments(text: str) -> list[dict[str, Any]]:
+    """Splits narration into spoken segments attributed to strictly 4 hero voices (Ollie hosts narration)."""
     cleaned = re.sub(r"\s+", " ", str(text or "")).strip()
     if not cleaned:
         return []
 
-    segments: list[dict[str, str]] = []
+    segments: list[dict[str, Any]] = []
     cursor = 0
     for match in re.finditer(r'"([^"]+)"', cleaned):
         before = cleaned[cursor:match.start()].strip()
@@ -208,7 +200,7 @@ def parse_dialogue_segments(text: str) -> list[dict[str, str]]:
         cursor = match.end()
 
         if re.search(r"[A-Za-zА-Яа-я0-9]", before):
-            segments.append({"speaker": "narrator", "text": before})
+            segments.append({"speaker": DEFAULT_HOST_SPEAKER, "text": before, "is_quote": False})
 
         if not re.search(r"[A-Za-zА-Яа-я0-9]", quote_body):
             continue
@@ -230,18 +222,22 @@ def parse_dialogue_segments(text: str) -> list[dict[str, str]]:
         # 3) Wider preceding context for pronoun attribution ("Ollie blinked. \"Wait!\" he said.")
         if not speaker:
             wide_heroes = _match_hero_key(cleaned[max(0, match.start() - 180):match.start()])
-            speaker = wide_heroes[-1] if wide_heroes else "narrator"
+            speaker = wide_heroes[-1] if wide_heroes else DEFAULT_HOST_SPEAKER
 
-        segments.append({"speaker": speaker, "text": quote_body})
+        segments.append({"speaker": speaker, "text": quote_body, "is_quote": True})
 
     tail = cleaned[cursor:].strip()
     if re.search(r"[A-Za-zА-Яа-я0-9]", tail):
-        segments.append({"speaker": "narrator", "text": tail})
+        segments.append({"speaker": DEFAULT_HOST_SPEAKER, "text": tail, "is_quote": False})
 
-    # Merge consecutive segments from the same speaker to avoid unnecessary micro-cuts
-    merged: list[dict[str, str]] = []
+    # Merge consecutive segments only when both speaker and quote mode match
+    merged: list[dict[str, Any]] = []
     for seg in segments:
-        if merged and merged[-1]["speaker"] == seg["speaker"]:
+        if (
+            merged
+            and merged[-1]["speaker"] == seg["speaker"]
+            and merged[-1]["is_quote"] == seg["is_quote"]
+        ):
             merged[-1]["text"] = f"{merged[-1]['text']} {seg['text']}".strip()
         else:
             merged.append(seg)
@@ -504,7 +500,8 @@ def _probe_audio_info(path: Path) -> tuple[float, int]:
 def _group_word_cues(
     word_events: list[dict[str, Any]],
     max_words: int = 3,
-    speaker: str = "narrator",
+    speaker: str = DEFAULT_HOST_SPEAKER,
+    is_quote: bool = False,
 ) -> list[dict[str, Any]]:
     if not word_events:
         return []
@@ -519,6 +516,7 @@ def _group_word_cues(
                     "end": max(float(buf[-1]["end"]), float(buf[0]["start"]) + 0.25),
                     "text": " ".join(str(x["text"]).strip() for x in buf if str(x["text"]).strip()),
                     "speaker": str(item.get("speaker") or speaker),
+                    "is_quote": bool(item.get("is_quote", is_quote)),
                 }
             )
             buf = []
@@ -529,6 +527,7 @@ def _group_word_cues(
                 "end": max(float(buf[-1]["end"]), float(buf[0]["start"]) + 0.25),
                 "text": " ".join(str(x["text"]).strip() for x in buf if str(x["text"]).strip()),
                 "speaker": str(buf[0].get("speaker") or speaker),
+                "is_quote": bool(buf[0].get("is_quote", is_quote)),
             }
         )
     return cues
@@ -540,7 +539,8 @@ def build_proportional_cues(
     words_per_cue: int = 3,
     *,
     start_offset: float = 0.0,
-    speaker: str = "narrator",
+    speaker: str = DEFAULT_HOST_SPEAKER,
+    is_quote: bool = False,
 ) -> list[dict[str, Any]]:
     """Splits text evenly across a duration window into readable speaker-tagged caption chunks."""
     words = [w for w in re.split(r"\s+", str(text or "").strip()) if w]
@@ -560,10 +560,11 @@ def build_proportional_cues(
                 "end": cursor + piece_dur,
                 "text": word,
                 "speaker": speaker,
+                "is_quote": is_quote,
             }
         )
         cursor += piece_dur
-    return _group_word_cues(word_events, max_words=words_per_cue, speaker=speaker)
+    return _group_word_cues(word_events, max_words=words_per_cue, speaker=speaker, is_quote=is_quote)
 
 
 def _find_kokoro_files() -> Optional[tuple[Path, Path]]:
@@ -635,11 +636,11 @@ def _synthesize_segment_audio(
     kokoro_engine: Any = None,
     state: Optional[dict[str, bool]] = None,
 ) -> tuple[Path, float, str]:
-    vspec = HERO_VOICES.get(speaker, HERO_VOICES["narrator"])
+    vspec = HERO_VOICES.get(speaker, HERO_VOICES[DEFAULT_HOST_SPEAKER])
     is_english = str(language).lower().startswith("en")
     rate_scale = max(0.85, min(1.25, float(voice_rate or 1.0) / 1.05))
 
-    # Tier 1: Local neural Kokoro-82M (5 true distinct English character voices)
+    # Tier 1: Local neural Kokoro-82M (4 true distinct English hero voices)
     if is_english and kokoro_engine is not None:
         try:
             wav_path = out_base.with_suffix(".wav")
@@ -657,10 +658,10 @@ def _synthesize_segment_audio(
         except Exception as exc:
             print(f"    warning: Kokoro TTS ({speaker}) failed ({type(exc).__name__})")
 
-    # Tier 2: Edge-TTS (5 distinct Microsoft neural voices)
+    # Tier 2: Edge-TTS (4 distinct Microsoft neural voices)
     if not (state and state.get("edge_blocked")):
         voice_name = vspec["edge_voice"] if is_english else (
-            "ru-RU-DmitryNeural" if speaker in {"bruno", "ollie", "narrator"} else "ru-RU-SvetlanaNeural"
+            "ru-RU-DmitryNeural" if speaker in {"bruno", "ollie"} else "ru-RU-SvetlanaNeural"
         )
         pct = round((float(voice_rate or 1.0) - 1.0) * 100)
         rate_str = f"{pct:+d}%"
@@ -809,6 +810,7 @@ def synthesize_narration_and_captions(
                 words_per_cue=words_per_cue,
                 start_offset=cursor,
                 speaker=seg["speaker"],
+                is_quote=bool(seg.get("is_quote")),
             )
         )
         cursor += scaled_dur + (pause_gap * drift_scale)
@@ -882,8 +884,9 @@ def write_ass_subtitles(
         safe = raw_text.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
         if kind == "short":
             safe = safe.upper()
-        speaker = str(cue.get("speaker") or "narrator")
-        if speaker != "narrator" and speaker in HERO_VOICES:
+        speaker = str(cue.get("speaker") or DEFAULT_HOST_SPEAKER)
+        is_quote = bool(cue.get("is_quote", speaker != DEFAULT_HOST_SPEAKER))
+        if is_quote and speaker in HERO_VOICES:
             ass_col = _ass_color(str(HERO_VOICES[speaker]["subtitle_color"]))
             safe = "{\\c" + ass_col + "}" + safe
         lines.append(f"Dialogue: 0,{_format_ass_time(start_s)},{_format_ass_time(end_s)},Default,,0,0,0,,{safe}")

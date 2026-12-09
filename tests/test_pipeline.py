@@ -580,24 +580,26 @@ class MptConfigTests(unittest.TestCase):
             self.assertTrue(rendered.is_file())
 
     def test_parse_dialogue_segments_and_speaker_colors(self):
+        self.assertEqual(set(storyboard.HERO_VOICES.keys()), {"spark", "bruno", "bonnie", "ollie"})
         sample = (
             'In Menderwood, Spark grinned, "Let us build a bridge!" '
             '"Hold the oak beam steady!" Bruno yelled while tapping his hat. '
             'Bonnie giggled, "I brought snacks!" before "Careful now," whispered Ollie.'
         )
         segments = storyboard.parse_dialogue_segments(sample)
-        speakers = [seg["speaker"] for seg in segments]
-        self.assertIn("narrator", speakers)
+        speakers = {seg["speaker"] for seg in segments}
+        self.assertTrue(speakers.issubset({"spark", "bruno", "bonnie", "ollie"}))
         self.assertIn("spark", speakers)
         self.assertIn("bruno", speakers)
         self.assertIn("bonnie", speakers)
         self.assertIn("ollie", speakers)
+        self.assertTrue(any(seg["is_quote"] is False and seg["speaker"] == "ollie" for seg in segments))
 
         with tempfile.TemporaryDirectory(prefix="tubeflow-ass-col-") as tmp:
             cues = [
-                {"start": 0.0, "end": 1.5, "text": "In Menderwood", "speaker": "narrator"},
-                {"start": 1.6, "end": 3.0, "text": "Hold steady!", "speaker": "bruno"},
-                {"start": 3.1, "end": 4.5, "text": "Careful now", "speaker": "ollie"},
+                {"start": 0.0, "end": 1.5, "text": "In Menderwood", "speaker": "ollie", "is_quote": False},
+                {"start": 1.6, "end": 3.0, "text": "Hold steady!", "speaker": "bruno", "is_quote": True},
+                {"start": 3.1, "end": 4.5, "text": "Careful now", "speaker": "ollie", "is_quote": True},
             ]
             ass_file = storyboard.write_ass_subtitles(
                 cues,
@@ -607,6 +609,7 @@ class MptConfigTests(unittest.TestCase):
                 font_family="Anton",
             )
             text = ass_file.read_text(encoding="utf-8")
+            self.assertIn("IN MENDERWOOD\n", text)
             self.assertIn("{\\c&H00FFD27A}HOLD STEADY!", text)
             self.assertIn("{\\c&H0078F088}CAREFUL NOW", text)
 

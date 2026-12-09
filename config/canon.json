@@ -201,16 +201,6 @@
     }
   },
   "voices": {
-    "narrator": {
-      "label": "Narrator",
-      "kokoro_voice": "am_michael",
-      "kokoro_lang": "en-us",
-      "kokoro_speed": 1.04,
-      "edge_voice": "en-US-AndrewNeural",
-      "gtts_tld": "com",
-      "pitch_factor": 1.0,
-      "subtitle_color": "#FFFFFF"
-    },
     "spark": {
       "hero_id": "CHAR_SPARK_V1",
       "description": "Energetic young female hedgehog inventor, bright lively US girl voice",
@@ -246,7 +236,8 @@
     },
     "ollie": {
       "hero_id": "CHAR_OLLIE_V1",
-      "description": "Small clever brown owl professor, crisp British professor voice",
+      "default_host": true,
+      "description": "Small clever brown owl professor & story host, crisp British professor voice",
       "kokoro_voice": "bm_george",
       "kokoro_lang": "en-gb",
       "kokoro_speed": 1.02,
