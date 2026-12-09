@@ -276,10 +276,10 @@ jobs:
           APP_ENV: ${{ vars.APP_ENV || 'prod' }}
           ENABLE_SHORTS: ${{ vars.ENABLE_SHORTS || '1' }}
           ENABLE_LONG_VIDEOS: ${{ vars.ENABLE_LONG_VIDEOS || '1' }}
-          SHORTS_MAX_PER_RUN: ${{ vars.SHORTS_MAX_PER_RUN || '2' }}
+          SHORTS_MAX_PER_RUN: ${{ vars.SHORTS_MAX_PER_RUN || '1' }}
           LONG_MAX_PER_RUN: ${{ vars.LONG_MAX_PER_RUN || '1' }}
-          SHORTS_POST_TIMES: ${{ vars.SHORTS_POST_TIMES || '11:00,15:00,19:00' }}
-          LONG_POST_DAYS: ${{ vars.LONG_POST_DAYS || 'mon,wed,fri' }}
+          SHORTS_POST_TIMES: ${{ vars.SHORTS_POST_TIMES || '15:00' }}
+          LONG_POST_DAYS: ${{ vars.LONG_POST_DAYS || 'mon,thu' }}
           LONG_POST_TIMES: ${{ vars.LONG_POST_TIMES || '18:00' }}
           SHORTS_THEME: ${{ vars.SHORTS_THEME || 'shorts_en_classic' }}
           LONG_THEME: ${{ vars.LONG_THEME || 'long_en_studio' }}
