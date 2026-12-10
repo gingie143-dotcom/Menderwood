@@ -1491,19 +1491,25 @@ def generate_long_script_llm(
         "IMPORTANT STORYTELLING RULE: NEVER include parenting lectures, screen-time advice, or 'play this at home with blocks' "
         "instructions. Tell a pure, lively, funny and heartwarming cartoon episode inside Menderwood Village starring Spark, Bruno, Bonnie, and Ollie!\n\n"
         f"{canon_block}\n\n"
-        f"Write ONE structured long-form cartoon episode targeting ~{cfg.long_target_minutes} minutes (~{target_words} words total) where Bruno, Bonnie, Spark, and Ollie solve a woodland workshop mishap through their funny comedic flaws and teamwork:\n"
+        f"Write ONE structured long-form cartoon episode targeting ~{cfg.long_target_minutes} minutes (~{target_words} words total) written ENTIRELY as rapid, expressive 4-hero dialogue starring ALL 4 fixed heroes (Spark, Bruno, Bonnie, Ollie) solving a woodland workshop mishap through their funny comedic flaws and teamwork:\n"
+        "- Format ALL spoken lines in hook, chapters[].narration, and cta as explicit character cues using exact names + colon + quotes: Spark: \"...\" Bruno: \"...\" Bonnie: \"...\" Ollie: \"...\" (ZERO third-person narrator prose!).\n"
+        "- Ensure ALL 4 heroes (Spark, Bruno, Bonnie, Ollie) speak across the episode, with 3-4 heroes exchanging punchy, humorous, on-model lines in every chapter.\n"
         f"- title: catchy story-episode YouTube title in {lang_label}, 20-95 characters.\n"
         f"- thumbnail_text: punchy 2-4 word headline in {lang_label} for the cover image (<= 40 characters).\n"
-        f"- hook: 15-45 words in {lang_label} opening the comedic woodland problem right inside the village.\n"
+        f"- hook: 12-40 words in {lang_label} written as 1-2 urgent hero dialogue lines opening the comedic woodland problem right inside Menderwood Village.\n"
         f"- chapters: array of {chapter_count} objects progressing through setup -> funny hero chain-reaction -> comical mishap -> warm simple teamwork fix, each with:\n"
         f"  - title: chapter heading in {lang_label} (5-60 characters)\n"
-        f"  - narration: {words_per_chapter - 15}-{words_per_chapter + 35} words in {lang_label}, lively storytelling with 2-3 short quoted hero lines per chapter (Spark said, \"...\", Bruno grinned, \"...\", Bonnie laughed, \"...\", Ollie asked, \"...\") and visual gags\n"
-        "  - terms: 2-3 comma-separated ENGLISH Pixabay stock video search phrases (2-4 words each, forest/workshop/nature/animal scenes)\n"
-        f"- cta: 8-35 words in {lang_label} inviting viewers to pick their favorite hero moment and subscribe.\n"
-        "- terms: 3-4 general ENGLISH Pixabay search phrases.\n\n"
+        f"  - narration: {words_per_chapter - 15}-{words_per_chapter + 35} words in {lang_label}, written purely as back-and-forth character cues (Spark: \"...\" Bruno: \"...\" Bonnie: \"...\" Ollie: \"...\") packed with funny comedy gags, reactions, sound-effect exclamations, and teamwork (zero third-person narrator!)\n"
+        "  - terms: 2-3 comma-separated ENGLISH stock video search phrases (2-4 words each, forest/workshop/nature/animal scenes)\n"
+        f"- cta: 8-30 words in {lang_label}, spoken by 1-2 heroes using character cues (e.g. Ollie: \"...\" Bonnie: \"...\"), inviting viewers to pick their favorite hero moment and subscribe to @menderwood.\n"
+        "- terms: 3-4 general ENGLISH stock video search phrases.\n\n"
         "Return ONLY valid JSON with keys: title, thumbnail_text, hook, chapters, cta, terms."
     )
-    user_prompt = f"Topic: {topic}.\nDo not reuse these titles:\n{avoid_text}"
+    user_prompt = (
+        f"Topic: {topic}.\nDo not reuse these titles:\n{avoid_text}\n"
+        "Format hook, every chapter narration, and cta strictly as 4-hero dialogue cues "
+        "(Spark: \"...\" Bruno: \"...\" Bonnie: \"...\" Ollie: \"...\") with zero third-person narrator."
+    )
     raw = _call_gemini_json(cfg, system_prompt, user_prompt, max_tokens=2200)
     if not raw:
         return None
@@ -1533,7 +1539,23 @@ def pick_script(
             break
         ok, reason = validator(candidate, avoid)
         if ok:
-            return normalizer(candidate)
+            norm = normalizer(candidate)
+            if kind == "long":
+                import storyboard as _storyboard
+
+                speakers = {
+                    str(seg.get("speaker") or "")
+                    for seg in _storyboard.parse_dialogue_segments(full_long_text(norm))
+                    if seg.get("is_quote")
+                }
+                if len(speakers) < 3:
+                    print(
+                        f"  rejected LLM {kind} script: "
+                        f"long LLM script needs at least 3 distinct hero voices (got {len(speakers)})"
+                    )
+                    avoid.append(str(norm.get("title") or ""))
+                    continue
+            return norm
         print(f"  rejected LLM {kind} script: {reason}")
         avoid.append(str(candidate.get("title") or ""))
 

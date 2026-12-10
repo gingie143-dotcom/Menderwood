@@ -283,6 +283,12 @@ class ScriptAndMetadataTests(unittest.TestCase):
         for idx, item in enumerate(content["long_videos"]["fallback_scripts"]):
             ok, reason = pipeline.validate_long_script(item)
             self.assertTrue(ok, f"content long #{idx}: {reason}")
+            long_speakers = {
+                seg["speaker"]
+                for seg in storyboard.parse_dialogue_segments(pipeline.full_long_text(item))
+                if seg.get("is_quote")
+            }
+            self.assertEqual(long_speakers, {"spark", "bruno", "bonnie", "ollie"}, f"content long #{idx} voices")
 
         # Запрещаем старый бренд и нарушение канона героев.
         bad_brand = dict(content["shorts"]["fallback_scripts"][0])
@@ -320,6 +326,8 @@ class ScriptAndMetadataTests(unittest.TestCase):
             self.assertIn("Bonnie", prompt)
             self.assertIn("Spark", prompt)
             self.assertIn("Ollie", prompt)
+        for cue in ("Spark:", "Bruno:", "Bonnie:", "Ollie:"):
+            self.assertIn(cue, captured[1])
 
 
 class MptConfigTests(unittest.TestCase):
@@ -653,6 +661,92 @@ class MptConfigTests(unittest.TestCase):
             self.assertIn("}HOLD STEADY!", text)
             self.assertIn("}BRUNO", text)
             self.assertIn("}OLLIE", text)
+
+    def test_generate_scene_image_pollinations_and_hf_circuit_breaker(self):
+        import io
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.frombytes("RGB", (200, 200), os.urandom(200 * 200 * 3)).save(buf, format="JPEG", quality=92)
+        jpeg_bytes = buf.getvalue()
+        self.assertGreaterEqual(len(jpeg_bytes), 10_000)
+
+        class _ImgResp:
+            headers = {"content-type": "image/jpeg"}
+            content = jpeg_bytes
+
+            def raise_for_status(self):
+                return None
+
+        called_urls: list[str] = []
+
+        def fake_get(url, **_kwargs):
+            called_urls.append(url)
+            return _ImgResp()
+
+        with tempfile.TemporaryDirectory(prefix="tubeflow-scene-ai-") as tmp:
+            out_img = Path(tmp) / "scene.jpg"
+            with (
+                patch.object(storyboard.requests, "get", side_effect=fake_get),
+                patch.object(storyboard, "_generate_via_hf_flux") as mock_hf,
+            ):
+                ok = storyboard.generate_scene_image(
+                    "Menderwood workshop scene",
+                    out_img,
+                    1280,
+                    720,
+                    hf_token="",
+                    pollinations_key="",
+                )
+            self.assertTrue(ok)
+            self.assertTrue(out_img.is_file())
+            self.assertGreater(out_img.stat().st_size, 10_000)
+            mock_hf.assert_not_called()
+            self.assertTrue(called_urls[0].startswith("https://image.pollinations.ai/prompt/"))
+
+            class AppError(Exception):
+                pass
+
+            state: dict[str, bool] = {}
+            with (
+                patch.object(storyboard, "_generate_via_hf_flux", side_effect=AppError("ZeroGPU quota exceeded")) as mock_hf_err,
+                patch.object(storyboard, "_generate_via_pollinations", return_value=False) as mock_poll,
+            ):
+                first = storyboard.generate_scene_image(
+                    "Scene 1", Path(tmp) / "s1.jpg", 1280, 720, hf_token="hf_tok", backend_state=state
+                )
+                second = storyboard.generate_scene_image(
+                    "Scene 2", Path(tmp) / "s2.jpg", 1280, 720, hf_token="hf_tok", backend_state=state
+                )
+            self.assertFalse(first)
+            self.assertFalse(second)
+            self.assertTrue(state.get("hf_disabled"))
+            self.assertEqual(mock_hf_err.call_count, 1)
+            self.assertEqual(mock_poll.call_count, 2)
+
+    def test_pick_script_rejects_monologue_long_llm(self):
+        cfg = make_config(offline=False, no_llm=False, gemini_key="fake-key")
+        content = pipeline.load_content_config(pipeline.CONTENT_FILE)
+        monologue_long = {
+            "title": "Silent Monologue Episode That Lacks Four Voices",
+            "hook": "Once upon a time in the forest all the animals gathered near the creek for a quiet walk.",
+            "thumbnail_text": "SILENT EPISODE TEST",
+            "chapters": [
+                {
+                    "title": f"Chapter {i}",
+                    "narration": " ".join(["Morning wind blew softly through the tall green pines beside the workshop."] * 7),
+                    "terms": "forest workshop, green pines",
+                }
+                for i in range(1, 5)
+            ],
+            "cta": "Thanks for watching our quiet woodland walk and subscribe to Menderwood today.",
+            "terms": "forest workshop, green pines, woodland stream, sunny clearing",
+        }
+        fallback_titles = {s["title"] for s in content["long_videos"]["fallback_scripts"]}
+        with patch.object(pipeline, "generate_long_script_llm", return_value=monologue_long) as mock_gen:
+            chosen = pipeline.pick_script(cfg, "long", [], content)
+        self.assertEqual(mock_gen.call_count, 2)
+        self.assertIn(chosen["title"], fallback_titles)
 
 
 class YouTubeApiMockTests(unittest.TestCase):

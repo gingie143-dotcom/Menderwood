@@ -454,11 +454,15 @@ def _generate_via_hf_flux(prompt: str, out_path: Path, width: int, height: int, 
     return False
 
 
-def _generate_via_pollinations(prompt: str, out_path: Path, width: int, height: int, api_key: str) -> bool:
-    if not api_key:
-        return False
-    url = f"https://gen.pollinations.ai/image/{quote(prompt, safe='')}"
-    headers = {"Authorization": f"Bearer {api_key}"}
+def _generate_via_pollinations(
+    prompt: str, out_path: Path, width: int, height: int, api_key: str = ""
+) -> bool:
+    if api_key:
+        url = f"https://gen.pollinations.ai/image/{quote(prompt, safe='')}"
+        headers = {"Authorization": f"Bearer {api_key}"}
+    else:
+        url = f"https://image.pollinations.ai/prompt/{quote(prompt, safe='')}"
+        headers = {"User-Agent": "MenderwoodStorybook/1.0"}
     params = {
         "model": "flux",
         "width": 768 if width < height else 1344,
@@ -468,6 +472,8 @@ def _generate_via_pollinations(prompt: str, out_path: Path, width: int, height: 
     }
     resp = requests.get(url, headers=headers, params=params, timeout=60)
     resp.raise_for_status()
+    if "image" not in str(resp.headers.get("content-type") or "").lower():
+        return False
     if len(resp.content) < 10_000:
         return False
     return _save_normalized_image(io.BytesIO(resp.content), out_path)
@@ -480,22 +486,36 @@ def generate_scene_image(
     height: int,
     hf_token: str = "",
     pollinations_key: str = "",
+    backend_state: Optional[dict[str, bool]] = None,
 ) -> bool:
     """Generates a 3D cartoon story scene using free AI backends, returning False on fallback."""
-    try:
-        if _generate_via_hf_flux(prompt, out_path, width, height, hf_token=hf_token):
-            return True
-    except (FutureTimeout, Exception) as exc:
-        print(f"    warning: HF FLUX scene fallback ({type(exc).__name__})")
 
-    if pollinations_key:
+    def _try_hf() -> bool:
+        if backend_state is not None and backend_state.get("hf_disabled"):
+            return False
         try:
-            if _generate_via_pollinations(prompt, out_path, width, height, pollinations_key):
-                return True
-        except Exception as exc:
-            print(f"    warning: Pollinations scene fallback ({type(exc).__name__})")
+            return _generate_via_hf_flux(prompt, out_path, width, height, hf_token=hf_token)
+        except (FutureTimeout, Exception) as exc:
+            full_err = str(exc)
+            print(f"    warning: HF FLUX scene fallback ({type(exc).__name__}: {full_err.strip()[:100]})")
+            if backend_state is not None and (
+                type(exc).__name__ == "AppError" or "quota" in full_err.lower()
+            ):
+                backend_state["hf_disabled"] = True
+            return False
 
-    return False
+    def _try_pollinations() -> bool:
+        try:
+            return _generate_via_pollinations(
+                prompt, out_path, width, height, api_key=pollinations_key
+            )
+        except Exception as exc:
+            print(f"    warning: Pollinations scene fallback ({type(exc).__name__}: {str(exc).strip()[:100]})")
+            return False
+
+    if hf_token:
+        return _try_hf() or _try_pollinations()
+    return _try_pollinations() or _try_hf()
 
 
 def _probe_audio_info(path: Path) -> tuple[float, int]:
@@ -1286,14 +1306,18 @@ def render_storybook_video(
         if sh["kind"] == "clip" and sh["clip_path"]
     }
 
+    ai_backend_state: dict[str, bool] = {}
+    last_clip_name = ""
     segment_paths: list[Path] = []
     ai_ok_count = 0
     for idx, sh in enumerate(shots):
         seg_dur = float(sh["duration"])
         seg_mp4 = segs_dir / f"seg_{idx:02d}.mp4"
         if sh["kind"] == "clip" and sh["clip_path"] and Path(sh["clip_path"]).is_file():
-            _render_clip_segment(Path(sh["clip_path"]), seg_mp4, seg_dur, width, height)
-            print(f"  shot {idx + 1}/{len(shots)} [3D CLIP] {Path(sh['clip_path']).name} ({seg_dur:.1f}s)")
+            clip_file = Path(sh["clip_path"])
+            _render_clip_segment(clip_file, seg_mp4, seg_dur, width, height)
+            last_clip_name = clip_file.name
+            print(f"  shot {idx + 1}/{len(shots)} [3D CLIP] {clip_file.name} ({seg_dur:.1f}s)")
         else:
             img_path = work_dir / f"scene_{idx:02d}.jpg"
             used_ai = False
@@ -1305,6 +1329,7 @@ def render_storybook_video(
                     height,
                     hf_token=hf_token,
                     pollinations_key=poll_key,
+                    backend_state=ai_backend_state,
                 )
             if used_ai:
                 ai_ok_count += 1
@@ -1316,11 +1341,25 @@ def render_storybook_video(
                     alt_clip = choose_clip_for_text(sh["text"], unused, index=idx) or unused[0]
                     used_clips.add(alt_clip.name)
                     _render_clip_segment(alt_clip, seg_mp4, seg_dur, width, height)
+                    last_clip_name = alt_clip.name
+                    print(f"  shot {idx + 1}/{len(shots)} [3D CLIP] {alt_clip.name} ({seg_dur:.1f}s)")
+                elif (
+                    kind == "long"
+                    and sh["role"] != "cta"
+                    and all_clips
+                    and idx % 6 == 0
+                    and seg_dur <= 5.5
+                ):
+                    recycle_pool = [c for c in all_clips if c.name != last_clip_name] or all_clips
+                    alt_clip = choose_clip_for_text(sh["text"], recycle_pool, index=idx) or recycle_pool[0]
+                    _render_clip_segment(alt_clip, seg_mp4, seg_dur, width, height)
+                    last_clip_name = alt_clip.name
                     print(f"  shot {idx + 1}/{len(shots)} [3D CLIP] {alt_clip.name} ({seg_dur:.1f}s)")
                 elif sh["role"] == "cta" and (CLIPS_DIR / "clip_05.mp4").is_file() and "clip_05.mp4" not in used_clips:
                     end_clip = CLIPS_DIR / "clip_05.mp4"
                     used_clips.add(end_clip.name)
                     _render_clip_segment(end_clip, seg_mp4, seg_dur, width, height)
+                    last_clip_name = end_clip.name
                     print(f"  shot {idx + 1}/{len(shots)} [3D CLIP] {end_clip.name} ({seg_dur:.1f}s)")
                 else:
                     fb_asset = Path(sh["fallback_asset"])
