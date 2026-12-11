@@ -277,7 +277,7 @@ def save_env_map(
     if s_min >= s_max:
         raise ValueError("SHORTS_MIN_SECONDS должен быть меньше SHORTS_MAX_SECONDS")
 
-    l_min = _norm_int_range(merged, "LONG_MIN_SECONDS", 120, 65, 1700)
+    l_min = _norm_int_range(merged, "LONG_MIN_SECONDS", 90, 65, 1700)
     l_max = _norm_int_range(merged, "LONG_MAX_SECONDS", 480, 120, 3600)
     if l_min >= l_max:
         raise ValueError("LONG_MIN_SECONDS должен быть меньше LONG_MAX_SECONDS")

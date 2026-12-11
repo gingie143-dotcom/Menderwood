@@ -280,15 +280,15 @@ class ScriptAndMetadataTests(unittest.TestCase):
         for idx, item in enumerate(content["shorts"]["fallback_scripts"]):
             ok, reason = pipeline.validate_short_script(item)
             self.assertTrue(ok, f"content short #{idx}: {reason}")
+        self.assertEqual(pipeline.DEFAULT_LONG_MIN_SECONDS, 90)
         for idx, item in enumerate(content["long_videos"]["fallback_scripts"]):
             ok, reason = pipeline.validate_long_script(item)
             self.assertTrue(ok, f"content long #{idx}: {reason}")
-            long_speakers = {
-                seg["speaker"]
-                for seg in storyboard.parse_dialogue_segments(pipeline.full_long_text(item))
-                if seg.get("is_quote")
-            }
+            long_segs = storyboard.parse_dialogue_segments(pipeline.full_long_text(item))
+            long_speakers = {seg["speaker"] for seg in long_segs if seg.get("is_quote")}
             self.assertEqual(long_speakers, {"spark", "bruno", "bonnie", "ollie"}, f"content long #{idx} voices")
+            spoken_words = sum(len(str(seg.get("text") or "").split()) for seg in long_segs)
+            self.assertGreaterEqual(spoken_words, 320, f"content long #{idx} spoken words")
 
         # Запрещаем старый бренд и нарушение канона героев.
         bad_brand = dict(content["shorts"]["fallback_scripts"][0])
@@ -598,7 +598,11 @@ class MptConfigTests(unittest.TestCase):
             def fake_img(_img, out_seg, _dur, _w, _h, motion_idx=0):
                 out_seg.write_bytes(b"imgseg")
 
-            def fake_run(_cmd, cwd=None, **_kwargs):
+            seen_ffmpeg_cmds: list[list[str]] = []
+
+            def fake_run(cmd, cwd=None, **_kwargs):
+                seen_ffmpeg_cmds.append(list(cmd))
+                self.assertTrue(Path(cwd, "soundtrack.wav").is_file())
                 Path(cwd, "final_short.mp4").write_bytes(b"0" * 600_000)
                 return subprocess.CompletedProcess([], 0, "", "")
 
@@ -614,6 +618,10 @@ class MptConfigTests(unittest.TestCase):
             ):
                 rendered = storyboard.render_storybook_video(cfg, "short", script, cfg.shorts_theme, language="en")
             self.assertTrue(rendered.is_file())
+            self.assertEqual(len(seen_ffmpeg_cmds), 1)
+            joined_cmd = " ".join(seen_ffmpeg_cmds[0])
+            self.assertIn("soundtrack.wav", seen_ffmpeg_cmds[0])
+            self.assertIn("amix=inputs=2:duration=first:dropout_transition=0:normalize=0", joined_cmd)
 
     def test_parse_dialogue_segments_and_speaker_colors(self):
         self.assertEqual(set(storyboard.HERO_VOICES.keys()), {"spark", "bruno", "bonnie", "ollie"})
@@ -723,6 +731,67 @@ class MptConfigTests(unittest.TestCase):
             self.assertTrue(state.get("hf_disabled"))
             self.assertEqual(mock_hf_err.call_count, 1)
             self.assertEqual(mock_poll.call_count, 2)
+
+            import requests as _requests
+
+            poll_402_state: dict[str, bool] = {}
+            err_402 = _requests.HTTPError("402 Client Error: Payment Required")
+            with (
+                patch.object(storyboard.requests, "get", side_effect=err_402) as mock_req_402,
+                patch.object(storyboard, "_generate_via_hf_flux", return_value=False),
+            ):
+                p1 = storyboard.generate_scene_image(
+                    "Scene P1", Path(tmp) / "p1.jpg", 1280, 720, hf_token="", backend_state=poll_402_state
+                )
+                p2 = storyboard.generate_scene_image(
+                    "Scene P2", Path(tmp) / "p2.jpg", 1280, 720, hf_token="", backend_state=poll_402_state
+                )
+            self.assertFalse(p1)
+            self.assertFalse(p2)
+            self.assertTrue(poll_402_state.get("pollinations_disabled"))
+            self.assertEqual(mock_req_402.call_count, 1)
+
+    def test_synthesize_storybook_soundtrack_and_ffmpeg_mix(self):
+        import array
+        import wave
+
+        with tempfile.TemporaryDirectory(prefix="tubeflow-bgm-") as tmp:
+            wav_path = Path(tmp) / "soundtrack.wav"
+            shots = [
+                {"role": "hook", "speaker": "spark", "duration": 2.0},
+                {"role": "story", "speaker": "bruno", "duration": 2.0},
+                {"role": "cta", "speaker": "ollie", "duration": 2.0},
+            ]
+            turns = [
+                {"start": 0.1, "end": 1.8, "speaker": "spark"},
+                {"start": 2.0, "end": 3.8, "speaker": "bruno"},
+                {"start": 4.0, "end": 5.6, "speaker": "ollie"},
+            ]
+            res = storyboard.synthesize_storybook_soundtrack(
+                wav_path,
+                6.0,
+                kind="short",
+                shots=shots,
+                turns=turns,
+                seed_text="Menderwood Test Episode",
+                bgm_volume=0.16,
+            )
+            self.assertEqual(res, wav_path)
+            self.assertTrue(wav_path.is_file())
+            with wave.open(str(wav_path), "rb") as wf:
+                self.assertEqual(wf.getnchannels(), 1)
+                self.assertEqual(wf.getsampwidth(), 2)
+                self.assertEqual(wf.getframerate(), 24000)
+                dur_sec = wf.getnframes() / float(wf.getframerate())
+                self.assertGreaterEqual(dur_sec, 5.9)
+                self.assertLessEqual(dur_sec, 6.1)
+                pcm = array.array("h")
+                pcm.frombytes(wf.readframes(wf.getnframes()))
+                if sys.byteorder != "little":
+                    pcm.byteswap()
+                peak = max(abs(x) for x in pcm)
+                self.assertGreater(peak, 200)
+                self.assertLessEqual(peak, 32767)
 
     def test_pick_script_rejects_monologue_long_llm(self):
         cfg = make_config(offline=False, no_llm=False, gemini_key="fake-key")

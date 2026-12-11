@@ -88,7 +88,7 @@ MIN_LEAD = timedelta(minutes=20)
 
 DEFAULT_SHORTS_MIN_SECONDS = 12
 DEFAULT_SHORTS_MAX_SECONDS = 58
-DEFAULT_LONG_MIN_SECONDS = 120
+DEFAULT_LONG_MIN_SECONDS = 90
 DEFAULT_LONG_MAX_SECONDS = 480
 DEFAULT_LONG_TARGET_MINUTES = 3
 DEFAULT_DAILY_UPLOAD_CAP = 6
@@ -1476,9 +1476,9 @@ def generate_long_script_llm(
     tone = str(channel.get("tone") or "warm, gentle, low-stimulation, family-friendly")
     canon_block = build_canon_prompt_block(load_character_canon(), lang_code)
 
-    target_words = max(220, min(1400, cfg.long_target_minutes * 135))
+    target_words = max(360, min(1500, cfg.long_target_minutes * 180))
     chapter_count = max(3, min(6, cfg.long_target_minutes + 1))
-    words_per_chapter = max(45, min(200, target_words // chapter_count))
+    words_per_chapter = max(90, min(220, target_words // chapter_count))
 
     avoid = list(avoid_titles)[:30]
     avoid_text = "\n".join(f"- {t}" for t in avoid) or "- (none)"
@@ -1493,13 +1493,13 @@ def generate_long_script_llm(
         f"{canon_block}\n\n"
         f"Write ONE structured long-form cartoon episode targeting ~{cfg.long_target_minutes} minutes (~{target_words} words total) written ENTIRELY as rapid, expressive 4-hero dialogue starring ALL 4 fixed heroes (Spark, Bruno, Bonnie, Ollie) solving a woodland workshop mishap through their funny comedic flaws and teamwork:\n"
         "- Format ALL spoken lines in hook, chapters[].narration, and cta as explicit character cues using exact names + colon + quotes: Spark: \"...\" Bruno: \"...\" Bonnie: \"...\" Ollie: \"...\" (ZERO third-person narrator prose!).\n"
-        "- Ensure ALL 4 heroes (Spark, Bruno, Bonnie, Ollie) speak across the episode, with 3-4 heroes exchanging punchy, humorous, on-model lines in every chapter.\n"
+        "- Ensure ALL 4 heroes (Spark, Bruno, Bonnie, Ollie) speak across the episode, with 3-4 heroes exchanging 6-8 back-and-forth hero lines in every chapter.\n"
         f"- title: catchy story-episode YouTube title in {lang_label}, 20-95 characters.\n"
         f"- thumbnail_text: punchy 2-4 word headline in {lang_label} for the cover image (<= 40 characters).\n"
         f"- hook: 12-40 words in {lang_label} written as 1-2 urgent hero dialogue lines opening the comedic woodland problem right inside Menderwood Village.\n"
         f"- chapters: array of {chapter_count} objects progressing through setup -> funny hero chain-reaction -> comical mishap -> warm simple teamwork fix, each with:\n"
         f"  - title: chapter heading in {lang_label} (5-60 characters)\n"
-        f"  - narration: {words_per_chapter - 15}-{words_per_chapter + 35} words in {lang_label}, written purely as back-and-forth character cues (Spark: \"...\" Bruno: \"...\" Bonnie: \"...\" Ollie: \"...\") packed with funny comedy gags, reactions, sound-effect exclamations, and teamwork (zero third-person narrator!)\n"
+        f"  - narration: {words_per_chapter - 15}-{words_per_chapter + 30} words in {lang_label}, written purely as 6-8 back-and-forth character cues (Spark: \"...\" Bruno: \"...\" Bonnie: \"...\" Ollie: \"...\") packed with funny comedy gags, reactions, sound-effect exclamations, and teamwork (zero third-person narrator!)\n"
         "  - terms: 2-3 comma-separated ENGLISH stock video search phrases (2-4 words each, forest/workshop/nature/animal scenes)\n"
         f"- cta: 8-30 words in {lang_label}, spoken by 1-2 heroes using character cues (e.g. Ollie: \"...\" Bonnie: \"...\"), inviting viewers to pick their favorite hero moment and subscribe to @menderwood.\n"
         "- terms: 3-4 general ENGLISH stock video search phrases.\n\n"
@@ -1508,9 +1508,11 @@ def generate_long_script_llm(
     user_prompt = (
         f"Topic: {topic}.\nDo not reuse these titles:\n{avoid_text}\n"
         "Format hook, every chapter narration, and cta strictly as 4-hero dialogue cues "
-        "(Spark: \"...\" Bruno: \"...\" Bonnie: \"...\" Ollie: \"...\") with zero third-person narrator."
+        "(Spark: \"...\" Bruno: \"...\" Bonnie: \"...\" Ollie: \"...\") with zero third-person narrator. "
+        "Give each chapter 6-8 lively back-and-forth hero lines (~115-155 words per chapter, >= 380 words total) "
+        "so spoken runtime reaches 2.5-3 minutes."
     )
-    raw = _call_gemini_json(cfg, system_prompt, user_prompt, max_tokens=2200)
+    raw = _call_gemini_json(cfg, system_prompt, user_prompt, max_tokens=2600)
     if not raw:
         return None
     try:
@@ -1543,15 +1545,24 @@ def pick_script(
             if kind == "long":
                 import storyboard as _storyboard
 
+                segs = _storyboard.parse_dialogue_segments(full_long_text(norm))
                 speakers = {
                     str(seg.get("speaker") or "")
-                    for seg in _storyboard.parse_dialogue_segments(full_long_text(norm))
+                    for seg in segs
                     if seg.get("is_quote")
                 }
                 if len(speakers) < 3:
                     print(
                         f"  rejected LLM {kind} script: "
                         f"long LLM script needs at least 3 distinct hero voices (got {len(speakers)})"
+                    )
+                    avoid.append(str(norm.get("title") or ""))
+                    continue
+                spoken_words = sum(len(str(seg.get("text") or "").split()) for seg in segs)
+                if spoken_words < 280:
+                    print(
+                        f"  rejected LLM {kind} script: "
+                        f"long LLM script is too brief ({spoken_words} spoken words; need >= 280)"
                     )
                     avoid.append(str(norm.get("title") or ""))
                     continue

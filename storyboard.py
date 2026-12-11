@@ -15,7 +15,9 @@ Builds lively 9:16 Shorts and 16:9 cartoon episodes from:
 
 from __future__ import annotations
 
+import array
 import asyncio
+import hashlib
 import importlib
 import io
 import math
@@ -24,6 +26,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import time
 import uuid
 import wave
@@ -505,12 +508,22 @@ def generate_scene_image(
             return False
 
     def _try_pollinations() -> bool:
+        if backend_state is not None and backend_state.get("pollinations_disabled"):
+            return False
         try:
             return _generate_via_pollinations(
                 prompt, out_path, width, height, api_key=pollinations_key
             )
         except Exception as exc:
-            print(f"    warning: Pollinations scene fallback ({type(exc).__name__}: {str(exc).strip()[:100]})")
+            err_msg = str(exc)
+            low_err = err_msg.lower()
+            print(f"    warning: Pollinations scene fallback ({type(exc).__name__}: {err_msg.strip()[:100]})")
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if backend_state is not None and (
+                status in {401, 402, 403, 429, 503}
+                or any(tok in low_err for tok in ("401", "402", "403", "429", "503", "payment required", "quota"))
+            ):
+                backend_state["pollinations_disabled"] = True
             return False
 
     if hf_token:
@@ -898,6 +911,239 @@ def synthesize_narration_and_captions(
 
     summary = f"{'/'.join(backends_used)} ({len(speakers_used)} voices: {', '.join(speakers_used)})"
     return total_dur, cues, summary
+
+
+STORYBOOK_PROGRESSIONS: tuple[tuple[tuple[tuple[float, float, float, float], ...], tuple[float, ...]], ...] = (
+    (
+        (
+            (261.63, 329.63, 392.00, 523.25),
+            (220.00, 261.63, 329.63, 392.00),
+            (174.61, 220.00, 261.63, 329.63),
+            (196.00, 246.94, 293.66, 329.63),
+        ),
+        (130.81, 110.00, 87.31, 98.00),
+    ),
+    (
+        (
+            (174.61, 220.00, 261.63, 349.23),
+            (146.83, 174.61, 220.00, 261.63),
+            (233.08, 293.66, 349.23, 440.00),
+            (261.63, 329.63, 392.00, 440.00),
+        ),
+        (87.31, 73.42, 116.54, 130.81),
+    ),
+    (
+        (
+            (196.00, 246.94, 293.66, 392.00),
+            (164.81, 196.00, 246.94, 293.66),
+            (261.63, 329.63, 392.00, 493.88),
+            (293.66, 369.99, 440.00, 493.88),
+        ),
+        (98.00, 82.41, 130.81, 146.83),
+    ),
+)
+
+
+def _marimba_samples(freq: float, dur: float = 0.52, sr: int = 24000) -> array.array:
+    n = max(1, int(dur * sr))
+    w = 2.0 * math.pi * freq
+    out = array.array("f", [0.0]) * n
+    for i in range(n):
+        t = i / sr
+        env = (1.0 - math.exp(-t / 0.005)) * math.exp(-4.8 * t)
+        out[i] = env * (
+            0.68 * math.sin(w * t)
+            + 0.22 * math.sin(2.0 * w * t) * math.exp(-7.0 * t)
+            + 0.10 * math.sin(4.0 * w * t) * math.exp(-18.0 * t)
+        )
+    return out
+
+
+def _bass_samples(freq: float, dur: float = 0.72, sr: int = 24000) -> array.array:
+    n = max(1, int(dur * sr))
+    w = 2.0 * math.pi * freq
+    out = array.array("f", [0.0]) * n
+    for i in range(n):
+        t = i / sr
+        env = (1.0 - math.exp(-t / 0.014)) * math.exp(-2.8 * t)
+        out[i] = env * (
+            0.80 * math.sin(w * t)
+            + 0.20 * math.sin(2.0 * w * t) * math.exp(-4.0 * t)
+        )
+    return out
+
+
+def _pop_sfx_samples(sr: int = 24000) -> array.array:
+    dur = 0.052
+    n = max(1, int(dur * sr))
+    out = array.array("f", [0.0]) * n
+    for i in range(n):
+        t = i / sr
+        phase = 2.0 * math.pi * (310.0 * t + 0.5 * 280.0 * t * t / dur)
+        out[i] = (math.sin(math.pi * t / dur) ** 2) * math.sin(phase)
+    return out
+
+
+def _wood_tap_samples(sr: int = 24000) -> array.array:
+    dur = 0.038
+    n = max(1, int(dur * sr))
+    out = array.array("f", [0.0]) * n
+    for i in range(n):
+        t = i / sr
+        env = (1.0 - math.exp(-t / 0.002)) * math.exp(-75.0 * t)
+        out[i] = env * (
+            0.65 * math.sin(2.0 * math.pi * 520.0 * t)
+            + 0.35 * math.sin(2.0 * math.pi * 830.0 * t)
+        )
+    return out
+
+
+def _stamp_audio(dst: array.array, src: array.array, start_idx: int, gain: float) -> None:
+    if start_idx >= len(dst):
+        return
+    offset = max(0, -start_idx)
+    dst_start = max(0, start_idx)
+    limit = min(len(dst) - dst_start, len(src) - offset)
+    for j in range(limit):
+        dst[dst_start + j] += src[offset + j] * gain
+
+
+def _apply_ducking_and_fades(
+    buf: array.array,
+    turns: list[dict[str, Any]],
+    bgm_gain: float,
+    sr: int,
+) -> None:
+    total_n = len(buf)
+    hop = 480
+    n_bins = (total_n + hop - 1) // hop + 1
+    env_bins = [1.0] * n_bins
+    for turn in turns:
+        ts = max(0.0, float(turn.get("start") or 0.0) - 0.04)
+        te = float(turn.get("end") or ts) + 0.04
+        b0 = max(0, int(ts * sr // hop))
+        b1 = min(n_bins - 1, int(te * sr // hop))
+        for b in range(b0, b1 + 1):
+            env_bins[b] = 0.55
+
+    for _ in range(2):
+        env_bins = [
+            0.25 * env_bins[max(0, b - 1)] + 0.50 * env_bins[b] + 0.25 * env_bins[min(n_bins - 1, b + 1)]
+            for b in range(n_bins)
+        ]
+
+    for b in range(n_bins - 1):
+        i0 = b * hop
+        if i0 >= total_n:
+            break
+        i1 = min(total_n, i0 + hop)
+        g0 = bgm_gain * env_bins[b]
+        dg = (bgm_gain * env_bins[b + 1] - g0) / hop
+        for j in range(i1 - i0):
+            buf[i0 + j] *= g0 + dg * j
+
+    fade_in_n = min(total_n // 2, int(0.20 * sr))
+    for i in range(fade_in_n):
+        buf[i] *= i / fade_in_n
+    fade_out_n = min(total_n // 2, int(0.55 * sr))
+    for j in range(fade_out_n):
+        buf[total_n - 1 - j] *= j / fade_out_n
+
+
+def synthesize_storybook_soundtrack(
+    out_wav: Path,
+    total_duration: float,
+    *,
+    kind: str = "short",
+    shots: Optional[list[dict[str, Any]]] = None,
+    turns: Optional[list[dict[str, Any]]] = None,
+    seed_text: str = "Menderwood",
+    bgm_volume: float = 0.14,
+) -> Path:
+    """Synthesizes Content-ID-safe woodland marimba BGM (ducked under speech) and cartoon SFX."""
+    out_wav = Path(out_wav)
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    sr = 24000
+    dur = max(0.25, float(total_duration))
+    total_n = max(1, int(round(dur * sr)))
+    bgm_buf = array.array("f", [0.0]) * total_n
+
+    note_cache: dict[tuple[str, int, int], array.array] = {}
+
+    def _cached_marimba(freq: float, note_dur: float) -> array.array:
+        key = ("m", int(round(freq * 100)), int(round(note_dur * 100)))
+        if key not in note_cache:
+            note_cache[key] = _marimba_samples(freq, note_dur, sr)
+        return note_cache[key]
+
+    def _cached_bass(freq: float, note_dur: float) -> array.array:
+        key = ("b", int(round(freq * 100)), int(round(note_dur * 100)))
+        if key not in note_cache:
+            note_cache[key] = _bass_samples(freq, note_dur, sr)
+        return note_cache[key]
+
+    prog_idx = hashlib.sha256(seed_text.encode("utf-8")).digest()[0] % len(STORYBOOK_PROGRESSIONS)
+    chords, bass_line = STORYBOOK_PROGRESSIONS[prog_idx]
+    bpm = 112.0 if kind == "short" else 96.0
+    step_sec = 60.0 / bpm / 2.0
+    pattern = (0, 2, 1, 3, 2, -1, 1, 2)
+
+    max_steps = int(dur / step_sec) + 1
+    for step_idx in range(max_steps):
+        bar_idx = (step_idx // 8) % len(chords)
+        in_bar = step_idx % 8
+        start_idx = int(round(step_idx * step_sec * sr))
+        slot = pattern[in_bar]
+        if slot >= 0:
+            gain = 0.60 if in_bar % 2 == 0 else 0.48
+            _stamp_audio(bgm_buf, _cached_marimba(chords[bar_idx][slot], 0.52), start_idx, gain)
+        if in_bar in (0, 4):
+            _stamp_audio(bgm_buf, _cached_bass(bass_line[bar_idx], 0.72), start_idx, 0.48)
+
+    bgm_gain = max(0.06, min(0.28, float(bgm_volume)))
+    _apply_ducking_and_fades(bgm_buf, list(turns or ()), bgm_gain=bgm_gain, sr=sr)
+
+    # Opening 3-note kalimba sparkle chime
+    for idx, t_mark in enumerate((0.03, 0.085, 0.14)):
+        if t_mark < dur - 0.15:
+            _stamp_audio(bgm_buf, _cached_marimba(chords[0][idx] * 2.0, 0.35), int(round(t_mark * sr)), 0.15)
+
+    # Subtle cartoon pop / wood-tap shot-cut accents
+    pop_buf = _pop_sfx_samples(sr)
+    wood_buf = _wood_tap_samples(sr)
+    shot_list = list(shots or ())
+    cut_t = 0.0
+    cta_start: Optional[float] = None
+    for idx, sh in enumerate(shot_list):
+        if cta_start is None and sh.get("role") == "cta":
+            cta_start = cut_t
+        if idx >= len(shot_list) - 1:
+            continue
+        cut_t += float(sh.get("duration") or 0.0)
+        if cut_t <= 0.15 or cut_t >= dur - 0.35:
+            continue
+        nxt_speaker = str(shot_list[idx + 1].get("speaker") or "")
+        cur_speaker = str(sh.get("speaker") or "")
+        if kind == "short" or nxt_speaker != cur_speaker or idx % 2 == 0:
+            sfx_buf = pop_buf if idx % 2 == 0 else wood_buf
+            sfx_gain = 0.14 if kind == "short" else 0.10
+            _stamp_audio(bgm_buf, sfx_buf, int(round(cut_t * sr)), sfx_gain)
+
+    # Closing 2-note resolution chime at CTA start
+    end_t = cta_start if cta_start is not None else max(0.20, dur - 0.65)
+    if dur - end_t >= 0.25:
+        _stamp_audio(bgm_buf, _cached_marimba(chords[0][2] * 2.0, 0.38), int(round(end_t * sr)), 0.13)
+        _stamp_audio(bgm_buf, _cached_marimba(chords[0][3] * 2.0, 0.45), int(round((end_t + 0.09) * sr)), 0.13)
+
+    pcm = array.array("h", (int(round(max(-0.92, min(0.92, s)) * 32767.0)) for s in bgm_buf))
+    if sys.byteorder != "little":
+        pcm.byteswap()
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(pcm.tobytes())
+    return out_wav
 
 
 def _format_ass_time(seconds: float) -> str:
@@ -1377,18 +1623,54 @@ def render_storybook_video(
     )
     out_mp4 = work_dir / f"final_{kind}.mp4"
 
+    raw_bgm_vol = getattr(theme, "bgm_volume", 0.14)
+    bgm_vol = 0.14 if raw_bgm_vol is None else float(raw_bgm_vol)
+    bgm_enabled = str(getattr(theme, "bgm_type", "storybook") or "").lower() != "off" and bgm_vol > 0.0
+    soundtrack_path: Optional[Path] = None
+    if bgm_enabled:
+        soundtrack_path = synthesize_storybook_soundtrack(
+            work_dir / "soundtrack.wav",
+            total_video_dur,
+            kind=kind,
+            shots=shots,
+            turns=turns,
+            seed_text=str(script.get("title") or "Menderwood"),
+            bgm_volume=bgm_vol,
+        )
+
     sub_filter = "ass=captions.ass:fontsdir=fonts" if getattr(theme, "subtitle_enabled", True) else "null"
-    cmd = [
-        "ffmpeg", "-y", "-hide_banner", "-v", "error",
-        "-f", "concat", "-safe", "0", "-i", "concat.txt",
-        "-i", "narration.mp3",
-        "-vf", sub_filter,
-        "-map", "0:v:0", "-map", "1:a:0",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "192k", "-t", f"{total_video_dur:.3f}",
-        "-movflags", "+faststart",
-        f"final_{kind}.mp4",
-    ]
+    if soundtrack_path and soundtrack_path.is_file() and soundtrack_path.stat().st_size > 0:
+        v_chain = "[0:v]ass=captions.ass:fontsdir=fonts[vout]" if getattr(theme, "subtitle_enabled", True) else "[0:v]null[vout]"
+        a_chain = (
+            "[1:a]aresample=24000,volume=0.96[voice];"
+            "[2:a]aresample=24000[bgm];"
+            "[voice][bgm]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
+            "alimiter=limit=0.97[aout]"
+        )
+        cmd = [
+            "ffmpeg", "-y", "-hide_banner", "-v", "error",
+            "-f", "concat", "-safe", "0", "-i", "concat.txt",
+            "-i", "narration.mp3",
+            "-i", soundtrack_path.name,
+            "-filter_complex", f"{v_chain};{a_chain}",
+            "-map", "[vout]", "-map", "[aout]",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k", "-t", f"{total_video_dur:.3f}",
+            "-movflags", "+faststart",
+            f"final_{kind}.mp4",
+        ]
+    else:
+        cmd = [
+            "ffmpeg", "-y", "-hide_banner", "-v", "error",
+            "-f", "concat", "-safe", "0", "-i", "concat.txt",
+            "-i", "narration.mp3",
+            "-vf", sub_filter,
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k", "-t", f"{total_video_dur:.3f}",
+            "-movflags", "+faststart",
+            f"final_{kind}.mp4",
+        ]
     res = subprocess.run(cmd, cwd=str(work_dir), capture_output=True, text=True, timeout=600, stdin=subprocess.DEVNULL)
     if res.returncode != 0 or not out_mp4.is_file():
         raise pipeline.RenderError(f"storybook final assembly failed: {(res.stderr or '')[:350]}")
