@@ -793,6 +793,42 @@ class MptConfigTests(unittest.TestCase):
                 self.assertGreater(peak, 200)
                 self.assertLessEqual(peak, 32767)
 
+    def test_scene_library_store_pick_and_thumbnail_from_art(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory(prefix="tubeflow-scenelib-") as tmp:
+            tmp_dir = Path(tmp)
+            lib_dir = tmp_dir / "lib"
+            src = tmp_dir / "scene.jpg"
+            Image.frombytes("RGB", (300, 200), os.urandom(300 * 200 * 3)).save(src, format="JPEG", quality=90)
+
+            with patch.dict(os.environ, {"SCENE_LIBRARY_DIR": ""}):
+                self.assertIsNone(storyboard.store_scene_in_library(src, "bruno", 1920, 1080))
+                self.assertIsNone(storyboard.pick_library_scene("bruno", 1920, 1080, set()))
+
+            with patch.dict(os.environ, {"SCENE_LIBRARY_DIR": str(lib_dir)}):
+                stored = storyboard.store_scene_in_library(src, "bruno", 1920, 1080)
+                self.assertIsNotNone(stored)
+                self.assertTrue(stored.is_file())
+                self.assertEqual(stored.parent.parent.name, "landscape")
+                self.assertIsNone(storyboard.pick_library_scene("bruno", 1080, 1920, set()))
+                used: set[str] = set()
+                picked = storyboard.pick_library_scene("spark", 1920, 1080, used)
+                self.assertEqual(picked, stored)
+                self.assertIsNone(storyboard.pick_library_scene("spark", 1920, 1080, used))
+
+            if shutil.which("ffmpeg"):
+                video = tmp_dir / "v.mp4"
+                subprocess.run(
+                    ["ffmpeg", "-y", "-hide_banner", "-v", "error", "-f", "lavfi", "-i",
+                     "testsrc=duration=3:size=640x360:rate=25", "-pix_fmt", "yuv420p", str(video)],
+                    check=True,
+                )
+                thumb = pipeline.generate_thumbnail(video, "BRUNO FORGOT THE DOOR", tmp_dir / "t.jpg", source_image=src)
+                self.assertIsNotNone(thumb)
+                with Image.open(thumb) as im:
+                    self.assertEqual(im.size, (1280, 720))
+
     def test_pick_script_rejects_monologue_long_llm(self):
         cfg = make_config(offline=False, no_llm=False, gemini_key="fake-key")
         content = pipeline.load_content_config(pipeline.CONTENT_FILE)

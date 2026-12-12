@@ -2284,37 +2284,52 @@ def generate_thumbnail(
     text: str,
     out_path: Path,
     font_path: Optional[Path] = None,
+    source_image: Optional[Path] = None,
 ) -> Optional[Path]:
-    """Создаёт JPEG-обложку 1280x720 (< 2 МБ) из кадра видео с заголовком через ffmpeg."""
+    """Создаёт JPEG-обложку 1280x720 (< 2 МБ): арт героев (если есть) или кадр видео + яркий заголовок."""
     if not shutil.which("ffmpeg"):
         print("  warning: ffmpeg unavailable; skipping auto-thumbnail")
         return None
     out_path.parent.mkdir(parents=True, exist_ok=True)
     headline = _wrap_thumb_text(sanitize_youtube_text(text or "YOUTUBE VIDEO"))
 
+    use_art = bool(source_image and Path(source_image).is_file())
     base_scale = "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720"
+    if use_art:
+        base_scale += ",eq=saturation=1.25:contrast=1.08"
     font_arg = ""
     if font_path and font_path.is_file():
         escaped_font = str(font_path).replace("\\", "/").replace(":", "\\:")
         font_arg = f":fontfile='{escaped_font}'"
 
-    vf_with_text = (
-        f"{base_scale},"
-        "drawbox=x=0:y=430:w=1280:h=290:color=black@0.58:t=fill,"
-        f"drawtext=text='{_escape_drawtext(headline)}'{font_arg}"
-        ":fontcolor=white:fontsize=64:borderw=4:bordercolor=black"
-        ":x=(w-text_w)/2:y=h-text_h-48"
-    )
+    if use_art:
+        vf_with_text = (
+            f"{base_scale},"
+            "drawbox=x=0:y=440:w=1280:h=280:color=black@0.45:t=fill,"
+            f"drawtext=text='{_escape_drawtext(headline)}'{font_arg}"
+            ":fontcolor=0xFFD23F:fontsize=86:borderw=7:bordercolor=black"
+            ":x=(w-text_w)/2:y=h-text_h-40"
+        )
+        input_args = ["-i", str(source_image)]
+    else:
+        vf_with_text = (
+            f"{base_scale},"
+            "drawbox=x=0:y=430:w=1280:h=290:color=black@0.58:t=fill,"
+            f"drawtext=text='{_escape_drawtext(headline)}'{font_arg}"
+            ":fontcolor=white:fontsize=64:borderw=4:bordercolor=black"
+            ":x=(w-text_w)/2:y=h-text_h-48"
+        )
+        input_args = ["-ss", "2.5", "-i", str(video_path)]
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-v", "error",
-        "-ss", "2.5", "-i", str(video_path),
+        *input_args,
         "-frames:v", "1", "-vf", vf_with_text, "-q:v", "3", str(out_path),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
     if res.returncode != 0 or not out_path.is_file():
         fallback_cmd = [
             "ffmpeg", "-y", "-hide_banner", "-v", "error",
-            "-ss", "2.5", "-i", str(video_path),
+            *input_args,
             "-frames:v", "1", "-vf", base_scale, "-q:v", "3", str(out_path),
         ]
         res2 = subprocess.run(fallback_cmd, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
@@ -2941,11 +2956,13 @@ def cmd_production(cfg: Config) -> int:
                 if not font_file.is_file():
                     shared_font = cfg.output_dir / "fonts" / theme.font_name
                     font_file = shared_font if shared_font.is_file() else Path(cfg.fallback_font_path)
+                cover_art = Path(rendered).parent / "thumb_source.jpg"
                 thumb_path = generate_thumbnail(
                     local_copy,
                     thumb_text,
                     cfg.output_dir / f"thumb_{stamp}.jpg",
                     font_path=font_file if font_file.is_file() else Path(cfg.fallback_font_path),
+                    source_image=cover_art if cover_art.is_file() else None,
                 )
                 if thumb_path:
                     youtube_set_thumbnail(access_token, video_id, thumb_path)

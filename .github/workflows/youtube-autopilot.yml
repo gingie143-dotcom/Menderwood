@@ -64,7 +64,7 @@ jobs:
     timeout-minutes: 330
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Resolve run parameters
         env:
@@ -154,7 +154,7 @@ jobs:
           echo "Required production secrets are present (VIDEO_ENGINE=${VIDEO_ENGINE:-storybook})."
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
@@ -189,14 +189,14 @@ jobs:
 
       - name: Cache pip downloads
         if: github.event_name == 'schedule' || inputs.mode == 'production'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/pip
           key: tubeflow-pip-storybook-v2
 
       - name: Cache Kokoro-82M voices
         if: github.event_name == 'schedule' || inputs.mode == 'production'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/kokoro
           key: tubeflow-kokoro-v1.0-int8
@@ -231,7 +231,7 @@ jobs:
 
       - name: Cache Whisper model
         if: (github.event_name == 'schedule' || inputs.mode == 'production') && vars.VIDEO_ENGINE == 'mpt'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/huggingface
           key: tubeflow-whisper-base-v1
@@ -258,8 +258,18 @@ jobs:
             "https://github.com/google/fonts/raw/main/ofl/anton/Anton-Regular.ttf"
           test -f "$MPT_DIR/cli.py"
 
+      - name: Restore AI scene library
+        if: github.event_name == 'schedule' || inputs.mode == 'production'
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/menderwood_scenes
+          key: menderwood-scenes-${{ github.run_id }}
+          restore-keys: |
+            menderwood-scenes-
+
       - name: Run pipeline
         env:
+          SCENE_LIBRARY_DIR: ~/.cache/menderwood_scenes
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -302,7 +312,7 @@ jobs:
 
       - name: Upload run artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: tubeflow-${{ github.run_id }}
           path: output/

@@ -531,6 +531,65 @@ def generate_scene_image(
     return _try_pollinations() or _try_hf()
 
 
+SCENE_LIBRARY_MAX_PER_ORIENTATION = 400
+
+
+def scene_library_dir() -> Optional[Path]:
+    """Persistent AI-scene library (enabled only when SCENE_LIBRARY_DIR is set, e.g. in GitHub Actions cache)."""
+    raw = os.getenv("SCENE_LIBRARY_DIR", "").strip()
+    return Path(raw).expanduser() if raw else None
+
+
+def _scene_orientation(width: int, height: int) -> str:
+    return "portrait" if width < height else "landscape"
+
+
+def store_scene_in_library(img_path: Path, speaker: str, width: int, height: int) -> Optional[Path]:
+    """Copies a freshly generated AI scene into the library so future runs can reuse it for free."""
+    lib = scene_library_dir()
+    if lib is None or not Path(img_path).is_file():
+        return None
+    try:
+        data = Path(img_path).read_bytes()
+        digest = hashlib.sha1(data).hexdigest()[:16]
+        orient_dir = lib / _scene_orientation(width, height)
+        dest_dir = orient_dir / (speaker or DEFAULT_HOST_SPEAKER)
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest = dest_dir / f"{digest}.jpg"
+        if not dest.is_file():
+            dest.write_bytes(data)
+        all_imgs = sorted(orient_dir.glob("*/*.jpg"), key=lambda p: p.stat().st_mtime)
+        for old in all_imgs[:-SCENE_LIBRARY_MAX_PER_ORIENTATION]:
+            old.unlink(missing_ok=True)
+        return dest
+    except OSError as exc:
+        print(f"    warning: scene library store failed ({type(exc).__name__})")
+        return None
+
+
+def pick_library_scene(
+    speaker: str,
+    width: int,
+    height: int,
+    used: set[str],
+    seed: int = 0,
+) -> Optional[Path]:
+    """Picks an unused library scene for the speaker (falls back to any hero in the same orientation)."""
+    lib = scene_library_dir()
+    if lib is None:
+        return None
+    orient_dir = lib / _scene_orientation(width, height)
+    if not orient_dir.is_dir():
+        return None
+    own = sorted(p for p in (orient_dir / (speaker or DEFAULT_HOST_SPEAKER)).glob("*.jpg") if p.name not in used)
+    pool = own or sorted(p for p in orient_dir.glob("*/*.jpg") if p.name not in used)
+    if not pool:
+        return None
+    choice = pool[seed % len(pool)]
+    used.add(choice.name)
+    return choice
+
+
 def _probe_audio_info(path: Path) -> tuple[float, int]:
     if path.suffix.lower() == ".wav" and path.is_file():
         try:
@@ -1556,6 +1615,9 @@ def render_storybook_video(
     last_clip_name = ""
     segment_paths: list[Path] = []
     ai_ok_count = 0
+    library_count = 0
+    used_library: set[str] = set()
+    thumb_source: Optional[Path] = None
     for idx, sh in enumerate(shots):
         seg_dur = float(sh["duration"])
         seg_mp4 = segs_dir / f"seg_{idx:02d}.mp4"
@@ -1579,11 +1641,24 @@ def render_storybook_video(
                 )
             if used_ai:
                 ai_ok_count += 1
+                store_scene_in_library(img_path, str(sh["speaker"]), width, height)
+                if thumb_source is None:
+                    thumb_source = img_path
                 print(f"  shot {idx + 1}/{len(shots)} [AI 3D:{sh['speaker']}] ({seg_dur:.1f}s)")
                 _render_image_segment(img_path, seg_mp4, seg_dur, width, height, motion_idx=idx)
             else:
                 unused = [c for c in all_clips if c.name not in used_clips]
-                if sh["role"] != "cta" and unused and idx % 2 == 0 and seg_dur <= 5.5:
+                lib_scene: Optional[Path] = None
+                if sh["role"] != "cta" and not (unused and idx % 2 == 0 and seg_dur <= 5.5):
+                    lib_scene = pick_library_scene(str(sh["speaker"]), width, height, used_library, seed=idx)
+                if lib_scene is not None:
+                    shutil.copy2(lib_scene, img_path)
+                    library_count += 1
+                    if thumb_source is None:
+                        thumb_source = img_path
+                    print(f"  shot {idx + 1}/{len(shots)} [AI LIBRARY:{sh['speaker']}] {lib_scene.name} ({seg_dur:.1f}s)")
+                    _render_image_segment(img_path, seg_mp4, seg_dur, width, height, motion_idx=idx)
+                elif sh["role"] != "cta" and unused and idx % 2 == 0 and seg_dur <= 5.5:
                     alt_clip = choose_clip_for_text(sh["text"], unused, index=idx) or unused[0]
                     used_clips.add(alt_clip.name)
                     _render_clip_segment(alt_clip, seg_mp4, seg_dur, width, height)
@@ -1615,6 +1690,12 @@ def render_storybook_video(
                     print(f"  shot {idx + 1}/{len(shots)} [HERO ART:{sh['speaker']}] {fb_asset.name} ({seg_dur:.1f}s)")
                     _render_image_segment(img_path, seg_mp4, seg_dur, width, height, motion_idx=idx)
         segment_paths.append(seg_mp4)
+
+    # Cover source for the YouTube thumbnail: first AI/library scene, else canonical group art.
+    group_art = HEROES_DIR / HERO_ASSETS["group"]
+    cover_src = thumb_source if thumb_source is not None and thumb_source.is_file() else group_art
+    if cover_src.is_file():
+        shutil.copy2(cover_src, work_dir / "thumb_source.jpg")
 
     concat_list = work_dir / "concat.txt"
     concat_list.write_text(
@@ -1679,6 +1760,7 @@ def render_storybook_video(
     pipeline.qa_render(out_mp4, float(info.get("duration") or total_video_dur) if info else total_video_dur, kind)
     print(
         f"  storybook render complete in {time.time() - started:.0f}s "
-        f"(ai_scenes={ai_ok_count}, shots={len(shots)}, size={out_mp4.stat().st_size / 1_048_576:.1f} MB)"
+        f"(ai_scenes={ai_ok_count}, library_scenes={library_count}, shots={len(shots)}, "
+        f"size={out_mp4.stat().st_size / 1_048_576:.1f} MB)"
     )
     return out_mp4
