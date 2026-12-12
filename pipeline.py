@@ -2365,8 +2365,14 @@ def youtube_refresh_access_token(cfg: Config) -> str:
 
     if resp.status_code != 200:
         fatal = resp.status_code in {400, 401, 403}
+        hint = (
+            " (hint: token expired/revoked — set Google Cloud OAuth Audience to 'In production', "
+            "run 'python manage.py auth-youtube', and update YOUTUBE_REFRESH_TOKEN)"
+            if "invalid_grant" in resp.text
+            else ""
+        )
         raise YouTubeError(
-            f"YouTube OAuth token refresh failed (HTTP {resp.status_code}): {resp.text[:250]}",
+            f"YouTube OAuth token refresh failed (HTTP {resp.status_code}): {resp.text[:250]}{hint}",
             code=resp.status_code,
             fatal=fatal,
         )
@@ -3020,13 +3026,15 @@ def main(argv: Optional[list[str]] = None) -> int:
             return cmd_production(cfg)
         return cmd_dry_run(cfg)
     except ConfigError as exc:
-        print(f"configuration error: {exc}", file=sys.stderr)
+        sys.stdout.flush()
+        print(f"configuration error: {exc}", file=sys.stderr, flush=True)
         if cfg and cfg.mode == "production":
             notify_telegram(cfg, f"TubeFlow configuration error: {exc}")
         return 2
     except Exception as exc:  # noqa: BLE001
+        sys.stdout.flush()
         safe = redact_for_config(str(exc), cfg) if cfg else str(exc)
-        print(f"error: {safe}", file=sys.stderr)
+        print(f"error: {safe}", file=sys.stderr, flush=True)
         if cfg and cfg.mode == "production":
             notify_telegram(cfg, f"TubeFlow pipeline failed: {safe[:500]}")
         return 1
