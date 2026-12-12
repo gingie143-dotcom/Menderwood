@@ -793,6 +793,40 @@ class MptConfigTests(unittest.TestCase):
                 self.assertGreater(peak, 200)
                 self.assertLessEqual(peak, 32767)
 
+    def test_srt_captions_and_caption_upload_request(self):
+        with tempfile.TemporaryDirectory(prefix="tubeflow-srt-") as tmp:
+            srt = storyboard.write_srt_captions(
+                [
+                    {"speaker": "spark", "text": "I wired 17 gears!", "is_quote": True, "start": 0.0, "end": 1.5},
+                    {"speaker": "ollie", "text": "In Menderwood", "is_quote": False, "start": 1.6, "end": 62.25},
+                    {"speaker": "bruno", "text": "", "is_quote": True, "start": 3.0, "end": 4.0},
+                ],
+                Path(tmp) / "captions.srt",
+            )
+            text = srt.read_text(encoding="utf-8")
+            self.assertIn("1\n00:00:00,000 --> 00:00:01,500\nSpark: I wired 17 gears!", text)
+            self.assertIn("2\n00:00:01,600 --> 00:01:02,250\nIn Menderwood", text)
+            self.assertNotIn("3\n", text)
+
+            seen: dict[str, object] = {}
+
+            def fake_post(url, **kwargs):
+                seen["url"] = url
+                seen["params"] = kwargs.get("params")
+                seen["body"] = kwargs.get("data")
+                return FakeResponse(200, {"id": "cap1"})
+
+            with patch.object(pipeline.requests, "post", side_effect=fake_post):
+                self.assertTrue(pipeline.youtube_upload_captions("tok", "vid9", srt, language="en"))
+            self.assertTrue(str(seen["url"]).endswith("/captions"))
+            self.assertEqual(seen["params"]["uploadType"], "multipart")
+            self.assertIn(b'"videoId": "vid9"', seen["body"])
+            self.assertIn(b"Spark: I wired 17 gears!", seen["body"])
+
+            with patch.object(pipeline.requests, "post", return_value=FakeResponse(403, text="forbidden")):
+                self.assertFalse(pipeline.youtube_post_comment("tok", "vid9", "Who was your favorite?"))
+        self.assertIn("https://www.googleapis.com/auth/youtube.force-ssl", pipeline.YOUTUBE_SCOPES)
+
     def test_scene_library_store_pick_and_thumbnail_from_art(self):
         from PIL import Image
 
@@ -1045,11 +1079,14 @@ class EndToEndMockTests(unittest.TestCase):
                 patch.object(pipeline, "youtube_upload_video", side_effect=fake_upload),
                 patch.object(pipeline, "youtube_set_thumbnail", return_value=True) as set_thumb_mock,
                 patch.object(pipeline, "youtube_add_to_playlist", return_value=True) as pl_mock,
+                patch.object(pipeline, "youtube_post_comment", return_value=True) as comment_mock,
                 patch.object(pipeline, "notify_telegram") as tg_mock,
             ):
                 rc = pipeline.cmd_production(cfg)
 
             self.assertEqual(rc, 0)
+            self.assertEqual(comment_mock.call_count, 2)
+            self.assertIn(comment_mock.call_args[0][2], pipeline.COMMENT_PROMPTS)
             self.assertEqual(set(render_calls), {"short", "long"})
             self.assertEqual(set(uploaded_kinds), {"short", "long"})
             thumb_mock.assert_called_once()

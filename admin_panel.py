@@ -34,6 +34,7 @@ SECRET_KEYS = (
     "DEEPSEEK_API_KEY",
     "GEMINI_API_KEY",
     "TELEGRAM_BOT_TOKEN",
+    "HF_TOKEN",
 )
 
 ALLOWED_ACTIONS = frozenset(

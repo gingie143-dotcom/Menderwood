@@ -1205,6 +1205,35 @@ def synthesize_storybook_soundtrack(
     return out_wav
 
 
+def _format_srt_time(seconds: float) -> str:
+    ms_total = int(round(max(0.0, float(seconds)) * 1000))
+    h, rem = divmod(ms_total, 3_600_000)
+    m, rem = divmod(rem, 60_000)
+    s, ms = divmod(rem, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def write_srt_captions(segments: list[dict[str, Any]], srt_path: Path) -> Optional[Path]:
+    """Writes YouTube-ready SRT captions (hero name prefix on dialogue lines) for search/accessibility."""
+    blocks: list[str] = []
+    for seg in segments:
+        text = re.sub(r"\s+", " ", str(seg.get("text") or "")).strip()
+        start = float(seg.get("start") or 0.0)
+        end = float(seg.get("end") or 0.0)
+        if not text or end <= start:
+            continue
+        speaker = str(seg.get("speaker") or "")
+        if seg.get("is_quote") and speaker in HERO_VOICES:
+            text = f"{speaker.capitalize()}: {text}"
+        blocks.append(f"{len(blocks) + 1}\n{_format_srt_time(start)} --> {_format_srt_time(end)}\n{text}\n")
+    if not blocks:
+        return None
+    srt_path = Path(srt_path)
+    srt_path.parent.mkdir(parents=True, exist_ok=True)
+    srt_path.write_text("\n".join(blocks), encoding="utf-8")
+    return srt_path
+
+
 def _format_ass_time(seconds: float) -> str:
     sec = max(0.0, float(seconds))
     h = int(sec // 3600)
@@ -1600,6 +1629,7 @@ def render_storybook_video(
         fonts_dir.mkdir(parents=True, exist_ok=True)
     ass_path = work_dir / "captions.ass"
     write_ass_subtitles(cues, ass_path, kind, theme, font_family=font_family)
+    write_srt_captions(turns or cues, work_dir / "captions.srt")
 
     hf_token = getattr(cfg, "hf_token", "") or os.getenv("HF_TOKEN", "")
     poll_key = getattr(cfg, "pollinations_api_key", "") or os.getenv("POLLINATIONS_API_KEY", "")

@@ -114,6 +114,7 @@ YOUTUBE_CHUNK_SIZE = 8 * 1024 * 1024  # 8 MiB (кратно 256 KiB по тре�
 YOUTUBE_SCOPES = (
     "https://www.googleapis.com/auth/youtube",
     "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.force-ssl",
 )
 
 
@@ -2620,6 +2621,74 @@ def youtube_upload_video(
     raise YouTubeError("YouTube resumable upload ended without final confirmation")
 
 
+def youtube_upload_captions(access_token: str, video_id: str, srt_path: Path, language: str = "en") -> bool:
+    """Загружает SRT-субтитры к видео (captions.insert, scope youtube.force-ssl). Ошибка не прерывает пайплайн."""
+    if not srt_path.is_file() or not video_id:
+        return False
+    lang = "ru" if str(language).lower().startswith("ru") else "en"
+    meta = {
+        "snippet": {
+            "videoId": video_id,
+            "language": lang,
+            "name": "Русский" if lang == "ru" else "English",
+            "isDraft": False,
+        }
+    }
+    boundary = f"menderwood{uuid.uuid4().hex}"
+    body = (
+        f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
+        f"{json.dumps(meta)}\r\n"
+        f"--{boundary}\r\nContent-Type: application/octet-stream\r\n\r\n"
+    ).encode("utf-8") + srt_path.read_bytes() + f"\r\n--{boundary}--\r\n".encode("utf-8")
+    try:
+        resp = requests.post(
+            f"{YOUTUBE_UPLOAD_BASE}/captions",
+            headers=_yt_headers(access_token, {"Content-Type": f"multipart/related; boundary={boundary}"}),
+            params={"part": "snippet", "uploadType": "multipart"},
+            data=body,
+            timeout=60,
+        )
+    except requests.RequestException as exc:
+        print(f"  warning: captions upload error ({type(exc).__name__})")
+        return False
+    if resp.status_code in {200, 201}:
+        print("  captions uploaded (SRT)")
+        return True
+    print(f"  warning: captions upload returned HTTP {resp.status_code}: {resp.text[:160]}")
+    return False
+
+
+COMMENT_PROMPTS = (
+    "Who was your favorite today: Spark, Bruno, Bonnie, or Ollie? Tell us below!",
+    "Which Menderwood friend would you call to fix this: Spark, Bruno, Bonnie, or Ollie?",
+    "What should the Menderwood crew build next? Your idea could be the next episode!",
+    "Spark's gadgets, Bruno's hammer, Bonnie's roll, or Ollie's map: which plan wins?",
+)
+
+
+def youtube_post_comment(access_token: str, video_id: str, text: str) -> bool:
+    """Публикует вопрос-комментарий от канала (commentThreads.insert). Ошибка не прерывает пайплайн."""
+    if not video_id or not text.strip():
+        return False
+    body = {"snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": text.strip()}}}}
+    try:
+        resp = requests.post(
+            f"{YOUTUBE_API_BASE}/commentThreads",
+            headers=_yt_headers(access_token, {"Content-Type": "application/json"}),
+            params={"part": "snippet"},
+            json=body,
+            timeout=30,
+        )
+    except requests.RequestException as exc:
+        print(f"  warning: comment post error ({type(exc).__name__})")
+        return False
+    if resp.status_code in {200, 201}:
+        print("  engagement comment posted")
+        return True
+    print(f"  warning: comment post returned HTTP {resp.status_code}: {resp.text[:160]}")
+    return False
+
+
 def youtube_set_thumbnail(access_token: str, video_id: str, thumb_path: Path) -> bool:
     """Устанавливает JPEG-обложку для загруженного видео. При 403 логирует предупреждение."""
     if not thumb_path.is_file():
@@ -2966,6 +3035,13 @@ def cmd_production(cfg: Config) -> int:
                 )
                 if thumb_path:
                     youtube_set_thumbnail(access_token, video_id, thumb_path)
+
+            srt_file = Path(rendered).parent / "captions.srt"
+            if srt_file.is_file():
+                youtube_upload_captions(access_token, video_id, srt_file, language=language)
+            if parse_bool(os.getenv("YOUTUBE_POST_COMMENT"), True):
+                seed = int(hashlib.sha256(script["title"].encode("utf-8")).hexdigest()[:6], 16)
+                youtube_post_comment(access_token, video_id, COMMENT_PROMPTS[seed % len(COMMENT_PROMPTS)])
 
             playlist_id = (
                 cfg.youtube_shorts_playlist_id if slot.kind == "short" else cfg.youtube_long_playlist_id
