@@ -297,6 +297,7 @@ jobs:
           GENERATE_THUMBNAILS: ${{ vars.GENERATE_THUMBNAILS || '1' }}
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY || 'scheduled' }}
           YOUTUBE_CATEGORY_ID: ${{ vars.YOUTUBE_CATEGORY_ID || '1' }}
+          YOUTUBE_MADE_FOR_KIDS: ${{ vars.YOUTUBE_MADE_FOR_KIDS || '1' }}
           YOUTUBE_DAILY_UPLOAD_CAP: ${{ vars.YOUTUBE_DAILY_UPLOAD_CAP || '6' }}
           TIMEZONE_OFFSET_HOURS: ${{ vars.TIMEZONE_OFFSET_HOURS || '3' }}
           OVERRIDE_TOPIC: ${{ env.OVERRIDE_TOPIC }}

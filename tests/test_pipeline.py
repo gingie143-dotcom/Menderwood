@@ -225,6 +225,10 @@ class ScriptAndMetadataTests(unittest.TestCase):
         timestamps = pipeline.estimate_chapter_timestamps(long_script, voice_rate=1.05)
         self.assertEqual(timestamps[0][0], "00:00")
         self.assertEqual(len(timestamps), len(long_script["chapters"]))
+        scaled_ts = pipeline.estimate_chapter_timestamps(long_script, voice_rate=1.05, total_duration=179.0)
+        self.assertEqual(scaled_ts[0][0], "00:00")
+        self.assertEqual(len(scaled_ts), len(long_script["chapters"]))
+        self.assertLess(scaled_ts[-1][0], "02:59")
 
         slot = pipeline.ScheduledSlot(
             "long",
@@ -1060,6 +1064,7 @@ class EndToEndMockTests(unittest.TestCase):
             fixed_now = datetime(2026, 12, 7, 9, 0, tzinfo=pipeline.local_tz(3))
             render_calls: list[str] = []
             uploaded_kinds: list[str] = []
+            made_for_kids_flags: list[bool] = []
 
             def fake_render(_cfg, kind, _script, _theme, **_kwargs):
                 render_calls.append(kind)
@@ -1068,6 +1073,7 @@ class EndToEndMockTests(unittest.TestCase):
             def fake_upload(_cfg, _tok, _path, metadata):
                 desc = metadata["snippet"]["description"]
                 uploaded_kinds.append("short" if "#Shorts" in desc else "long")
+                made_for_kids_flags.append(bool(metadata["status"]["selfDeclaredMadeForKids"]))
                 return {"id": f"vid_{len(uploaded_kinds)}"}
 
             with (
@@ -1085,8 +1091,8 @@ class EndToEndMockTests(unittest.TestCase):
                 rc = pipeline.cmd_production(cfg)
 
             self.assertEqual(rc, 0)
-            self.assertEqual(comment_mock.call_count, 2)
-            self.assertIn(comment_mock.call_args[0][2], pipeline.COMMENT_PROMPTS)
+            self.assertEqual(made_for_kids_flags, [True, True])
+            self.assertEqual(comment_mock.call_count, 0)
             self.assertEqual(set(render_calls), {"short", "long"})
             self.assertEqual(set(uploaded_kinds), {"short", "long"})
             thumb_mock.assert_called_once()

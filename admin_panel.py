@@ -262,7 +262,7 @@ def save_env_map(
         ("ENABLE_LONG_VIDEOS", "1"),
         ("YOUTUBE_ADD_SHORTS_TAG", "1"),
         ("GENERATE_THUMBNAILS", "1"),
-        ("YOUTUBE_MADE_FOR_KIDS", "0"),
+        ("YOUTUBE_MADE_FOR_KIDS", "1"),
         ("YOUTUBE_NOTIFY_SUBSCRIBERS", "1"),
     ):
         _norm_bool_flag(merged, flag_key, default_flag)

@@ -365,7 +365,7 @@ class Config:
 
     youtube_privacy: str = "scheduled"
     youtube_category_id: str = "1"
-    youtube_made_for_kids: bool = False
+    youtube_made_for_kids: bool = True
     youtube_notify_subscribers: bool = True
     youtube_add_shorts_tag: bool = True
     youtube_shorts_playlist_id: str = ""
@@ -548,7 +548,7 @@ def load_config(args: argparse.Namespace) -> Config:
     if not category_id.isdigit():
         raise ConfigError("YOUTUBE_CATEGORY_ID must be numeric (e.g. 1, 22, 27, 28)")
 
-    made_for_kids = parse_bool(os.getenv("YOUTUBE_MADE_FOR_KIDS"), False)
+    made_for_kids = parse_bool(os.getenv("YOUTUBE_MADE_FOR_KIDS"), True)
     notify_subs = parse_bool(os.getenv("YOUTUBE_NOTIFY_SUBSCRIBERS"), True)
     add_shorts_tag = parse_bool(os.getenv("YOUTUBE_ADD_SHORTS_TAG"), True)
     daily_cap = _int_from_env(
@@ -1332,21 +1332,37 @@ def _format_timestamp(total_seconds: int) -> str:
     return f"{minutes:02d}:{seconds:02d}"
 
 
-def estimate_chapter_timestamps(script: dict[str, Any], voice_rate: float = 1.05) -> list[tuple[str, str]]:
-    """Рассчитывает таймкоды глав (начиная с 00:00) для описания длинного видео на YouTube."""
+def estimate_chapter_timestamps(
+    script: dict[str, Any],
+    voice_rate: float = 1.05,
+    total_duration: Optional[float] = None,
+) -> list[tuple[str, str]]:
+    """Рассчитывает таймкоды глав (начиная с 00:00), масштабируя их под фактическую длину видео."""
     wps = 2.25 * max(0.6, float(voice_rate))
     chapters = script.get("chapters") or []
-    result: list[tuple[str, str]] = []
+    raw_starts: list[tuple[float, str]] = []
     elapsed = 0.0
     hook_words = len(str(script.get("hook") or "").split())
+    cta_words = len(str(script.get("cta") or "").split())
 
     for idx, ch in enumerate(chapters):
-        result.append((_format_timestamp(int(elapsed)), str(ch["title"])))
+        raw_starts.append((elapsed, str(ch["title"])))
         ch_words = len(str(ch["narration"]).split())
-        if idx == 0:
-            elapsed += (hook_words + ch_words) / wps
-        else:
-            elapsed += ch_words / wps
+        elapsed += (hook_words + ch_words) / wps if idx == 0 else ch_words / wps
+
+    total_estimated = elapsed + cta_words / wps
+    scale = 1.0
+    max_ts: Optional[int] = None
+    if total_duration is not None and total_duration > 10.0 and total_estimated > 0.0:
+        scale = float(total_duration) / total_estimated
+        max_ts = max(1, int(total_duration) - 5)
+
+    result: list[tuple[str, str]] = []
+    for idx, (start_sec, ch_title) in enumerate(raw_starts):
+        sec = 0 if idx == 0 else int(round(start_sec * scale))
+        if max_ts is not None and idx > 0:
+            sec = min(max_ts, max(idx, sec))
+        result.append((_format_timestamp(sec), ch_title))
     return result
 
 
@@ -1445,7 +1461,7 @@ def generate_short_script_llm(
         "Bonnie's red button & panda roll, Ollie's foggy glasses & lectures), strictly on-model (do NOT invent heroes or swap items), "
         "ending in a quick funny twist + warm lesson.\n"
         "- cta: 4-16 words in "
-        f"{lang_label}, spoken by one hero (e.g. Ollie: \"Who caused more chaos? Subscribe to @menderwood!\").\n"
+        f"{lang_label}, spoken by one hero inviting kids and families to tap like and subscribe (e.g. Ollie: \"Who caused more chaos? Tap like and subscribe to @menderwood!\").\n"
         "- terms: 3-5 comma-separated ENGLISH stock scene phrases (2-4 words each).\n\n"
         "Return ONLY valid JSON with exact keys: title, hook, body, cta, terms."
     )
@@ -1502,7 +1518,7 @@ def generate_long_script_llm(
         f"  - title: chapter heading in {lang_label} (5-60 characters)\n"
         f"  - narration: {words_per_chapter - 15}-{words_per_chapter + 30} words in {lang_label}, written purely as 6-8 back-and-forth character cues (Spark: \"...\" Bruno: \"...\" Bonnie: \"...\" Ollie: \"...\") packed with funny comedy gags, reactions, sound-effect exclamations, and teamwork (zero third-person narrator!)\n"
         "  - terms: 2-3 comma-separated ENGLISH stock video search phrases (2-4 words each, forest/workshop/nature/animal scenes)\n"
-        f"- cta: 8-30 words in {lang_label}, spoken by 1-2 heroes using character cues (e.g. Ollie: \"...\" Bonnie: \"...\"), inviting viewers to pick their favorite hero moment and subscribe to @menderwood.\n"
+        f"- cta: 8-30 words in {lang_label}, spoken by 1-2 heroes using character cues (e.g. Ollie: \"...\" Bonnie: \"...\"), inviting families to tap like for their favorite hero and subscribe to @menderwood (do NOT ask for comments).\n"
         "- terms: 3-4 general ENGLISH stock video search phrases.\n\n"
         "Return ONLY valid JSON with keys: title, thumbnail_text, hook, chapters, cta, terms."
     )
@@ -1648,6 +1664,7 @@ def build_youtube_metadata(
     slot: ScheduledSlot,
     content_data: Optional[dict[str, Any]] = None,
     voice_rate: float = 1.05,
+    actual_duration: Optional[float] = None,
 ) -> dict[str, Any]:
     """Собирает и проверяет payload snippet+status для YouTube Data API v3 videos.insert."""
     data = content_data if content_data is not None else load_content_config(cfg.content_file)
@@ -1678,7 +1695,9 @@ def build_youtube_metadata(
         description = "\n\n".join(part for part in desc_parts if part)
         yt_tags = _pack_youtube_tags(base_tags, ["Shorts"] if cfg.youtube_add_shorts_tag else [])
     else:
-        timestamps = estimate_chapter_timestamps(script, voice_rate=voice_rate)
+        timestamps = estimate_chapter_timestamps(
+            script, voice_rate=voice_rate, total_duration=actual_duration
+        )
         chapters_heading = "Таймкоды:" if lang_code == "ru" else "Chapters:"
         chapters_block = chapters_heading + "\n" + "\n".join(
             f"{ts} — {sanitize_youtube_text(ch_title)}" for ts, ch_title in timestamps
@@ -3008,6 +3027,15 @@ def cmd_production(cfg: Config) -> int:
             local_copy = cfg.output_dir / f"{slot.kind}_{stamp}.mp4"
             shutil.copy2(rendered, local_copy)
 
+            actual_dur: Optional[float] = None
+            if slot.kind == "long":
+                try:
+                    info = _ffprobe_info(local_copy)
+                    if info and float(info.get("duration") or 0.0) > 10.0:
+                        actual_dur = float(info["duration"])
+                except RenderError:
+                    actual_dur = None
+
             metadata = build_youtube_metadata(
                 cfg,
                 slot.kind,
@@ -3015,6 +3043,7 @@ def cmd_production(cfg: Config) -> int:
                 slot,
                 content_data=content_data,
                 voice_rate=theme.voice_rate,
+                actual_duration=actual_dur,
             )
             uploaded = youtube_upload_video(cfg, access_token, local_copy, metadata)
             video_id = str(uploaded.get("id") or "")
@@ -3039,7 +3068,11 @@ def cmd_production(cfg: Config) -> int:
             srt_file = Path(rendered).parent / "captions.srt"
             if srt_file.is_file():
                 youtube_upload_captions(access_token, video_id, srt_file, language=language)
-            if parse_bool(os.getenv("YOUTUBE_POST_COMMENT"), True):
+            if (
+                not cfg.youtube_made_for_kids
+                and metadata["status"].get("privacyStatus") == "public"
+                and parse_bool(os.getenv("YOUTUBE_POST_COMMENT"), True)
+            ):
                 seed = int(hashlib.sha256(script["title"].encode("utf-8")).hexdigest()[:6], 16)
                 youtube_post_comment(access_token, video_id, COMMENT_PROMPTS[seed % len(COMMENT_PROMPTS)])
 
