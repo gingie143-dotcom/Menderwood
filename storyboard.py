@@ -1648,6 +1648,7 @@ def render_storybook_video(
     library_count = 0
     used_library: set[str] = set()
     thumb_source: Optional[Path] = None
+    allow_ai_scenes = os.getenv("ENABLE_AI_SCENES", "0").strip().lower() in {"1", "true", "yes", "on"}
     for idx, sh in enumerate(shots):
         seg_dur = float(sh["duration"])
         seg_mp4 = segs_dir / f"seg_{idx:02d}.mp4"
@@ -1659,7 +1660,7 @@ def render_storybook_video(
         else:
             img_path = work_dir / f"scene_{idx:02d}.jpg"
             used_ai = False
-            if sh["kind"] == "ai_scene":
+            if allow_ai_scenes and sh["kind"] == "ai_scene":
                 used_ai = generate_scene_image(
                     sh["prompt"],
                     img_path,
@@ -1679,7 +1680,7 @@ def render_storybook_video(
             else:
                 unused = [c for c in all_clips if c.name not in used_clips]
                 lib_scene: Optional[Path] = None
-                if sh["role"] != "cta" and not (unused and idx % 2 == 0 and seg_dur <= 5.5):
+                if allow_ai_scenes and sh["role"] != "cta" and not (unused and idx % 2 == 0 and seg_dur <= 5.5):
                     lib_scene = pick_library_scene(str(sh["speaker"]), width, height, used_library, seed=idx)
                 if lib_scene is not None:
                     shutil.copy2(lib_scene, img_path)
