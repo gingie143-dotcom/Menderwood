@@ -286,9 +286,9 @@ jobs:
           APP_ENV: ${{ vars.APP_ENV || 'prod' }}
           ENABLE_SHORTS: ${{ vars.ENABLE_SHORTS || '1' }}
           ENABLE_LONG_VIDEOS: ${{ vars.ENABLE_LONG_VIDEOS || '1' }}
-          SHORTS_MAX_PER_RUN: ${{ vars.SHORTS_MAX_PER_RUN || '1' }}
+          SHORTS_MAX_PER_RUN: ${{ vars.SHORTS_MAX_PER_RUN || '2' }}
           LONG_MAX_PER_RUN: ${{ vars.LONG_MAX_PER_RUN || '1' }}
-          SHORTS_POST_TIMES: ${{ vars.SHORTS_POST_TIMES || '15:00' }}
+          SHORTS_POST_TIMES: ${{ vars.SHORTS_POST_TIMES || '15:00,20:00' }}
           LONG_POST_DAYS: ${{ vars.LONG_POST_DAYS || 'mon,thu' }}
           LONG_POST_TIMES: ${{ vars.LONG_POST_TIMES || '18:00' }}
           SHORTS_THEME: ${{ vars.SHORTS_THEME || 'shorts_en_classic' }}
@@ -298,6 +298,8 @@ jobs:
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY || 'scheduled' }}
           YOUTUBE_CATEGORY_ID: ${{ vars.YOUTUBE_CATEGORY_ID || '1' }}
           YOUTUBE_MADE_FOR_KIDS: ${{ vars.YOUTUBE_MADE_FOR_KIDS || '1' }}
+          YOUTUBE_SHORTS_PLAYLIST_ID: ${{ vars.YOUTUBE_SHORTS_PLAYLIST_ID || 'PLfhhduP714wI' }}
+          YOUTUBE_LONG_PLAYLIST_ID: ${{ vars.YOUTUBE_LONG_PLAYLIST_ID || 'PLBDPcT9uDrRE' }}
           YOUTUBE_DAILY_UPLOAD_CAP: ${{ vars.YOUTUBE_DAILY_UPLOAD_CAP || '6' }}
           TIMEZONE_OFFSET_HOURS: ${{ vars.TIMEZONE_OFFSET_HOURS || '3' }}
           OVERRIDE_TOPIC: ${{ env.OVERRIDE_TOPIC }}
