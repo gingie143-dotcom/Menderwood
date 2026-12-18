@@ -388,6 +388,9 @@ class Config:
     gemini_model: str = DEFAULT_MODEL
     telegram_token: str = field(default="", repr=False)
     telegram_chat: str = field(default="", repr=False)
+    buffer_api_key: str = field(default="", repr=False)
+    buffer_pinterest_channel_id: str = ""
+    buffer_pinterest_board_id: str = ""
 
     output_dir: Path = field(default_factory=lambda: ROOT / "output")
     mpt_dir: Path = field(default_factory=lambda: Path(os.getenv("MPT_DIR", str(ROOT.parent / "mpt"))))
@@ -609,6 +612,9 @@ def load_config(args: argparse.Namespace) -> Config:
         gemini_model=os.getenv("FREE_LLM_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL,
         telegram_token=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_chat=os.getenv("ADMIN_CHAT_ID", "").strip(),
+        buffer_api_key=os.getenv("BUFFER_API_KEY", "").strip(),
+        buffer_pinterest_channel_id=os.getenv("BUFFER_PINTEREST_CHANNEL_ID", "").strip(),
+        buffer_pinterest_board_id=os.getenv("BUFFER_PINTEREST_BOARD_ID", "").strip(),
         output_dir=Path(os.getenv("OUTPUT_DIR", str(ROOT / "output"))),
         mpt_dir=Path(os.getenv("MPT_DIR", str(ROOT.parent / "mpt"))),
         fallback_font_path=fallback_font_path,
@@ -2760,6 +2766,112 @@ def youtube_add_to_playlist(access_token: str, playlist_id: str, video_id: str) 
     return False
 
 
+MENDERWOOD_SITE_ASSETS_BASE = "https://gingie143-dotcom.github.io/Menderwood/assets"
+
+
+def buffer_queue_pinterest_pin(
+    cfg: Config,
+    *,
+    title: str,
+    video_url: str,
+    publish_at: Optional[datetime] = None,
+    kind: str = "short",
+) -> Optional[str]:
+    """Планирует пин в Pinterest через Buffer GraphQL API (ошибка не прерывает пайплайн)."""
+    if not (cfg.buffer_api_key and cfg.buffer_pinterest_channel_id and cfg.buffer_pinterest_board_id):
+        return None
+
+    low_title = (title or "").lower()
+    hero_img = "group_canon.jpg"
+    for hero in ("spark", "bruno", "ollie", "bonnie"):
+        if hero in low_title:
+            hero_img = f"{hero}.jpg"
+            break
+    image_url = f"{MENDERWOOD_SITE_ASSETS_BASE}/{hero_img}"
+
+    now_utc = datetime.now(UTC)
+    target_dt = publish_at.astimezone(UTC) if publish_at else now_utc + timedelta(minutes=10)
+    if target_dt < now_utc + timedelta(minutes=2):
+        target_dt = now_utc + timedelta(minutes=10)
+    due_at = target_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    label = "New 3D Short" if kind == "short" else "New 3D Forest Episode"
+    pin_text = (
+        f"{title} — {label} in Menderwood Workshop! "
+        "Watch free 100% Made-for-Kids 3D woodland stories with Spark, Bruno, Ollie & Bonnie. "
+        "#Menderwood #KidsCartoons #PreschoolSTEM #CalmCorner #ParentingTips"
+    )
+    mutation = """
+    mutation CreatePost($input: CreatePostInput!) {
+      createPost(input: $input) {
+        __typename
+        ... on PostActionSuccess { post { id status } }
+        ... on InvalidInputError { message }
+        ... on UnauthorizedError { message }
+        ... on LimitReachedError { message }
+        ... on UnexpectedError { message }
+        ... on RestProxyError { message }
+        ... on NotFoundError { message }
+      }
+    }
+    """
+    variables = {
+        "input": {
+            "channelId": cfg.buffer_pinterest_channel_id,
+            "schedulingType": "automatic",
+            "mode": "customScheduled",
+            "dueAt": due_at,
+            "text": pin_text,
+            "assets": [
+                {
+                    "image": {
+                        "url": image_url,
+                        "metadata": {"altText": title[:100]},
+                    }
+                }
+            ],
+            "metadata": {
+                "pinterest": {
+                    "boardServiceId": cfg.buffer_pinterest_board_id,
+                    "title": title[:100],
+                    "url": video_url,
+                }
+            },
+            "needsApproval": False,
+            "source": "menderwood-autopilot",
+        }
+    }
+    try:
+        resp = requests.post(
+            "https://api.buffer.com/graphql",
+            headers={
+                "Authorization": f"Bearer {cfg.buffer_api_key}",
+                "Content-Type": "application/json",
+            },
+            json={"query": mutation, "variables": variables},
+            timeout=25,
+        )
+    except requests.RequestException as exc:
+        print(f"  warning: Buffer Pinterest request failed ({type(exc).__name__})")
+        return None
+    if resp.status_code != 200:
+        print(f"  warning: Buffer Pinterest returned HTTP {resp.status_code}")
+        return None
+    try:
+        data = resp.json()
+    except ValueError:
+        print("  warning: Buffer Pinterest returned non-JSON response")
+        return None
+    payload = (data.get("data") or {}).get("createPost") or {}
+    post = payload.get("post") or {}
+    post_id = str(post.get("id") or "").strip()
+    if post_id:
+        return post_id
+    err_msg = payload.get("message") or (data.get("errors") or [{}])[0].get("message") or "unknown error"
+    print(f"  warning: Buffer Pinterest skipped ({err_msg})")
+    return None
+
+
 def youtube_set_video_privacy(
     access_token: str,
     video_id: str,
@@ -3081,6 +3193,16 @@ def cmd_production(cfg: Config) -> int:
             )
             if playlist_id:
                 youtube_add_to_playlist(access_token, playlist_id, video_id)
+
+            pin_id = buffer_queue_pinterest_pin(
+                cfg,
+                title=script["title"],
+                video_url=f"https://youtu.be/{video_id}",
+                publish_at=slot.scheduled_at,
+                kind=slot.kind,
+            )
+            if pin_id:
+                print(f"  pinterest pin queued via Buffer (id={pin_id})")
 
             successes.append((slot, script["title"], video_id))
             consecutive_yt_failures = 0

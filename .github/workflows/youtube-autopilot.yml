@@ -283,6 +283,9 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           ADMIN_CHAT_ID: ${{ secrets.ADMIN_CHAT_ID }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_PINTEREST_CHANNEL_ID: ${{ vars.BUFFER_PINTEREST_CHANNEL_ID || '6b2570f2b77058c040137455' }}
+          BUFFER_PINTEREST_BOARD_ID: ${{ vars.BUFFER_PINTEREST_BOARD_ID || '230317037133055592' }}
           APP_ENV: ${{ vars.APP_ENV || 'prod' }}
           ENABLE_SHORTS: ${{ vars.ENABLE_SHORTS || '1' }}
           ENABLE_LONG_VIDEOS: ${{ vars.ENABLE_LONG_VIDEOS || '1' }}

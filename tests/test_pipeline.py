@@ -1016,6 +1016,42 @@ class YouTubeApiMockTests(unittest.TestCase):
         self.assertEqual(len(seen_put), 1)
         self.assertEqual(seen_put[0]["status"], {"privacyStatus": "private", "selfDeclaredMadeForKids": False})
 
+    def test_buffer_queue_pinterest_pin_posts_graphql_and_handles_unconfigured(self):
+        empty_cfg = pipeline.Config()
+        self.assertIsNone(
+            pipeline.buffer_queue_pinterest_pin(empty_cfg, title="Spark's Test", video_url="https://youtu.be/abc")
+        )
+
+        cfg = pipeline.Config(
+            buffer_api_key="buf_tok",
+            buffer_pinterest_channel_id="ch_pin_1",
+            buffer_pinterest_board_id="board_123",
+        )
+        fake_resp = FakeResponse(
+            200,
+            {"data": {"createPost": {"__typename": "PostActionSuccess", "post": {"id": "post_99", "status": "scheduled"}}}},
+        )
+        future_dt = pipeline.datetime(2027, 1, 10, 15, 0, tzinfo=pipeline.UTC)
+        with patch.object(pipeline.requests, "post", return_value=fake_resp) as post_mock:
+            pin_id = pipeline.buffer_queue_pinterest_pin(
+                cfg,
+                title="Spark's Pine Machine!",
+                video_url="https://youtu.be/vid99",
+                publish_at=future_dt,
+                kind="short",
+            )
+        self.assertEqual(pin_id, "post_99")
+        sent_vars = post_mock.call_args.kwargs["json"]["variables"]["input"]
+        self.assertEqual(sent_vars["channelId"], "ch_pin_1")
+        self.assertEqual(sent_vars["metadata"]["pinterest"]["boardServiceId"], "board_123")
+        self.assertEqual(sent_vars["metadata"]["pinterest"]["url"], "https://youtu.be/vid99")
+        self.assertTrue(sent_vars["assets"][0]["image"]["url"].endswith("/spark.jpg"))
+
+        with patch.object(pipeline.requests, "post", return_value=FakeResponse(500, {"error": "down"})):
+            self.assertIsNone(
+                pipeline.buffer_queue_pinterest_pin(cfg, title="Bruno Test", video_url="https://youtu.be/err")
+            )
+
 
 class EndToEndMockTests(unittest.TestCase):
     def test_cmd_dry_run_writes_both_formats(self):
