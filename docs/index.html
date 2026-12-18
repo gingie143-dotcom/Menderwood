@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Menderwood: Fix-It Friends — 3D Kids Animated Series, Calm Corner &amp; Activity Books</title>
   <meta name="description" content="Meet Spark, Bruno, Ollie, and Bonnie in Menderwood Workshop! Watch 100% Made-for-Kids 3D animated Shorts &amp; full episodes, grab our FREE Calm Corner SEL Starter Pack, and explore activity books for ages 4–8." />
   <meta name="keywords" content="Menderwood, Fix-It Friends, kids animated series, preschool STEM, SEL emotion cards, calm down corner printable, kids coloring activity book ages 4-8, YouTube Kids" />
@@ -46,30 +46,31 @@
       "https://www.youtube.com/playlist?list=PLfhhduP714wI",
       "https://www.youtube.com/playlist?list=PLBDPcT9uDrRE"
     ],
-    "image": "https://gingie143-dot-com.github.io/Menderwood/assets/group_canon.jpg"
+    "image": "https://gingie143-dotcom.github.io/Menderwood/assets/group_canon.jpg"
   }
   </script>
 
   <style>
     :root {
-      --cream: #FFF9ED;
-      --cream-deep: #FFF1D6;
+      --cream: #FFF8EA;
+      --cream-deep: #FFEFC9;
       --white: #FFFFFF;
-      --ink: #243127;
-      --ink-soft: #4F6155;
+      --glass: rgba(255, 255, 255, 0.82);
+      --ink: #213026;
+      --ink-soft: #4B5E52;
       --emerald: #2F855A;
-      --emerald-dark: #226644;
+      --emerald-dark: #1E5F3E;
       --amber: #F59E0B;
       --amber-dark: #D97706;
       --sky: #3B82F6;
-      --sky-dark: #2563EB;
+      --sky-dark: #1D4ED8;
       --coral: #F43F5E;
-      --coral-dark: #E11D48;
-      --purple: #8B5CF6;
-      --border: #EADBC0;
-      --radius-lg: 28px;
-      --radius-md: 20px;
-      --shadow-card: 0 14px 36px rgba(36, 49, 39, 0.08);
+      --coral-dark: #BE123C;
+      --border: #EAD8B8;
+      --radius-lg: 30px;
+      --radius-md: 22px;
+      --shadow-card: 0 18px 42px rgba(33, 48, 38, 0.10);
+      --xr-depth: 22px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -77,13 +78,12 @@
     body {
       font-family: 'Nunito', system-ui, -apple-system, sans-serif;
       color: var(--ink);
-      background:
-        radial-gradient(circle at 12% 8%, rgba(245, 158, 11, 0.14), transparent 36%),
-        radial-gradient(circle at 88% 14%, rgba(59, 130, 246, 0.12), transparent 34%),
-        radial-gradient(circle at 50% 60%, rgba(47, 133, 90, 0.07), transparent 45%),
-        var(--cream);
+      background-color: var(--cream);
       line-height: 1.55;
       overflow-x: hidden;
+      min-height: 100vh;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
 
     h1, h2, h3, .brand-font {
@@ -95,11 +95,124 @@
     img { max-width: 100%; display: block; }
 
     .container {
-      width: min(1140px, 92%);
+      width: min(1160px, 92%);
       margin: 0 auto;
+      position: relative;
+      z-index: 2;
     }
 
-    /* Tactile 3D Toy-Block Buttons */
+    /* =========================================================================
+       21ST.DEV MULTI-LAYER BACKGROUND ENGINE
+       1) Aurora Blobs  2) Mesh Gradients  3) SVG Sunbeams
+       4) Canvas Fireflies/Leaves/Stars     5) Pointer/Touch Spotlight
+    ========================================================================= */
+    #bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(1200px 700px at 10% -10%, rgba(253, 230, 138, 0.45), transparent 60%),
+        radial-gradient(1000px 650px at 95% 5%, rgba(147, 197, 253, 0.35), transparent 60%),
+        radial-gradient(900px 700px at 50% 95%, rgba(110, 231, 183, 0.32), transparent 65%),
+        linear-gradient(180deg, #FFF9EC 0%, #FFF3D8 55%, #F4FBEF 100%);
+    }
+
+    .aurora-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(68px);
+      opacity: 0.58;
+      will-change: transform;
+      mix-blend-mode: multiply;
+    }
+    .blob-1 {
+      width: 54vw; height: 54vw; max-width: 680px; max-height: 680px;
+      top: -14%; left: -10%;
+      background: radial-gradient(circle, #FDE68A 0%, rgba(253, 230, 138, 0) 70%);
+      animation: auroraDriftA 18s ease-in-out infinite alternate;
+    }
+    .blob-2 {
+      width: 50vw; height: 50vw; max-width: 620px; max-height: 620px;
+      top: 12%; right: -12%;
+      background: radial-gradient(circle, #6EE7B7 0%, rgba(110, 231, 183, 0) 70%);
+      animation: auroraDriftB 22s ease-in-out infinite alternate;
+    }
+    .blob-3 {
+      width: 46vw; height: 46vw; max-width: 560px; max-height: 560px;
+      bottom: -14%; left: 20%;
+      background: radial-gradient(circle, #93C5FD 0%, rgba(147, 197, 253, 0) 70%);
+      animation: auroraDriftC 20s ease-in-out infinite alternate;
+    }
+    .blob-4 {
+      width: 38vw; height: 38vw; max-width: 460px; max-height: 460px;
+      top: 46%; left: -8%;
+      background: radial-gradient(circle, #FBCFE8 0%, rgba(251, 207, 232, 0) 70%);
+      animation: auroraDriftB 16s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes auroraDriftA {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(7vw, 6vh, 0) scale(1.12); }
+    }
+    @keyframes auroraDriftB {
+      0% { transform: translate3d(0, 0, 0) scale(1.05); }
+      100% { transform: translate3d(-8vw, 7vh, 0) scale(0.95); }
+    }
+    @keyframes auroraDriftC {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(6vw, -7vh, 0) scale(1.14); }
+    }
+
+    /* Animated SVG Sunbeams (21st.dev Background Beams) */
+    .bg-beams {
+      position: absolute;
+      inset: -10%;
+      width: 120%;
+      height: 120%;
+      opacity: 0.45;
+      animation: beamSway 14s ease-in-out infinite alternate;
+    }
+    @keyframes beamSway {
+      0% { transform: rotate(-2deg) translateY(-1%); }
+      100% { transform: rotate(2deg) translateY(1.5%); }
+    }
+
+    /* Subtle Dot Matrix Texture */
+    .dot-matrix {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(47, 133, 90, 0.11) 1.4px, transparent 1.4px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(circle at 50% 35%, black 30%, transparent 85%);
+      -webkit-mask-image: radial-gradient(circle at 50% 35%, black 30%, transparent 85%);
+    }
+
+    /* Interactive Cursor / Touch Spotlight */
+    #spotlight {
+      position: absolute;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      transform: translate3d(-50%, -50%, 0);
+      left: 50%;
+      top: 30%;
+      background: radial-gradient(circle, rgba(255, 224, 130, 0.42) 0%, rgba(167, 243, 208, 0.16) 40%, transparent 72%);
+      transition: left 0.18s ease-out, top 0.18s ease-out;
+      will-change: left, top;
+    }
+
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =========================================================================
+       TACTILE 3D TOY-BLOCK BUTTONS & CONTROLS
+    ========================================================================= */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -107,70 +220,118 @@
       gap: 10px;
       font-family: 'Fredoka', sans-serif;
       font-weight: 600;
-      font-size: 1.02rem;
+      font-size: 1.04rem;
+      min-height: 48px;
       padding: 13px 24px;
       border-radius: 999px;
       border: 2px solid transparent;
       cursor: pointer;
-      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      transition: transform 0.16s cubic-bezier(.34,1.56,.64,1), box-shadow 0.16s ease, filter 0.16s ease;
       user-select: none;
+      position: relative;
+      overflow: hidden;
     }
-    .btn:hover { transform: translateY(-2px); filter: brightness(1.03); }
-    .btn:active { transform: translateY(3px); }
+    .btn::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 45%;
+      height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+      transform: rotate(24deg);
+      transition: left 0.45s ease;
+    }
+    .btn:hover::after { left: 130%; }
+    .btn:hover { transform: translateY(-3px) scale(1.02); filter: brightness(1.04); }
+    .btn:active { transform: translateY(3px) scale(0.98); }
 
     .btn-coral {
-      background: var(--coral);
+      background: linear-gradient(180deg, #FB5B76 0%, var(--coral) 100%);
       color: #fff;
-      box-shadow: 0 5px 0 var(--coral-dark), 0 12px 24px rgba(244, 63, 94, 0.25);
+      box-shadow: 0 6px 0 var(--coral-dark), 0 14px 28px rgba(244, 63, 94, 0.28);
     }
     .btn-coral:active { box-shadow: 0 2px 0 var(--coral-dark); }
 
     .btn-amber {
-      background: var(--amber);
+      background: linear-gradient(180deg, #FBBF24 0%, var(--amber) 100%);
       color: #241902;
-      box-shadow: 0 5px 0 var(--amber-dark), 0 12px 24px rgba(245, 158, 11, 0.25);
+      box-shadow: 0 6px 0 var(--amber-dark), 0 14px 28px rgba(245, 158, 11, 0.28);
     }
     .btn-amber:active { box-shadow: 0 2px 0 var(--amber-dark); }
 
     .btn-emerald {
-      background: var(--emerald);
+      background: linear-gradient(180deg, #38A169 0%, var(--emerald) 100%);
       color: #fff;
-      box-shadow: 0 5px 0 var(--emerald-dark), 0 12px 24px rgba(47, 133, 90, 0.22);
+      box-shadow: 0 6px 0 var(--emerald-dark), 0 14px 28px rgba(47, 133, 90, 0.25);
     }
     .btn-emerald:active { box-shadow: 0 2px 0 var(--emerald-dark); }
 
     .btn-outline {
-      background: var(--white);
+      background: rgba(255, 255, 255, 0.92);
       color: var(--ink);
       border-color: var(--border);
-      box-shadow: 0 4px 0 var(--border);
+      box-shadow: 0 5px 0 var(--border);
     }
-    .btn-outline:active { box-shadow: 0 1px 0 var(--border); }
+    .btn-outline:active { box-shadow: 0 2px 0 var(--border); }
+
+    /* XR / 3D Depth Mode Enhancements (Vision Pro / Quest / Tablets) */
+    body.xr-mode {
+      --xr-depth: 42px;
+    }
+    body.xr-mode .btn,
+    body.xr-mode .tab-btn {
+      min-height: 54px;
+      padding: 15px 28px;
+      font-size: 1.08rem;
+    }
+    body.xr-mode .glass-panel,
+    body.xr-mode .hero-card,
+    body.xr-mode .product-card,
+    body.xr-mode .video-hub {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 26px 60px rgba(33, 48, 38, 0.16), inset 0 1px 0 rgba(255,255,255,0.9);
+    }
+    body.xr-mode .hero-card:hover,
+    body.xr-mode .hero-card.active {
+      box-shadow: 0 32px 64px rgba(47, 133, 90, 0.22);
+    }
 
     /* Top Sunbeam Strip */
     .top-strip {
-      background: linear-gradient(90deg, var(--emerald), #38A169, var(--amber));
+      position: relative;
+      z-index: 5;
+      background: linear-gradient(90deg, var(--emerald), #38A169, var(--amber), #FB7185);
+      background-size: 200% 100%;
+      animation: shimmerStrip 10s linear infinite;
       color: #fff;
       text-align: center;
-      padding: 8px 16px;
+      padding: 9px 16px;
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
+    }
+    @keyframes shimmerStrip {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
     }
 
-    /* Sticky Navbar */
+    /* Sticky Glass Navbar */
     .navbar {
       position: sticky;
       top: 0;
       z-index: 40;
-      backdrop-filter: blur(12px);
-      background: rgba(255, 249, 237, 0.88);
-      border-bottom: 2px solid rgba(234, 219, 192, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(255, 249, 236, 0.80);
+      border-bottom: 2px solid rgba(234, 216, 184, 0.75);
     }
     .nav-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       padding: 12px 0;
     }
     .brand {
@@ -178,21 +339,25 @@
       align-items: center;
       gap: 10px;
       font-family: 'Fredoka', sans-serif;
-      font-size: 1.35rem;
+      font-size: 1.4rem;
       font-weight: 700;
       color: var(--emerald-dark);
     }
     .brand-badge {
-      width: 40px;
-      height: 40px;
-      border-radius: 14px;
+      width: 42px;
+      height: 42px;
+      border-radius: 15px;
       background: linear-gradient(135deg, var(--amber), var(--coral));
       color: #fff;
       display: grid;
       place-items: center;
-      font-size: 1.25rem;
-      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
+      font-size: 1.3rem;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+      transform: rotate(-4deg);
+      transition: transform 0.25s ease;
     }
+    .brand:hover .brand-badge { transform: rotate(6deg) scale(1.08); }
+
     .nav-links {
       display: flex;
       align-items: center;
@@ -202,39 +367,80 @@
     }
     .nav-links a:hover { color: var(--emerald); }
 
-    /* Hero Section */
-    .hero {
-      padding: 46px 0 56px;
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
+    .xr-toggle {
+      min-height: 44px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: var(--white);
+      color: var(--emerald-dark);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--border);
+      transition: all 0.16s ease;
+    }
+    .xr-toggle.active {
+      background: linear-gradient(135deg, var(--sky), #6366F1);
+      color: #fff;
+      border-color: var(--sky-dark);
+      box-shadow: 0 4px 0 var(--sky-dark);
+    }
+
+    /* =========================================================================
+       3D SPATIAL STAGE CARDS
+    ========================================================================= */
+    .tilt-stage {
+      perspective: 1100px;
+    }
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease-out, box-shadow 0.25s ease;
+      will-change: transform;
+    }
+
+    /* Hero Section */
+    .hero { padding: 48px 0 58px; }
     .hero-grid {
       display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 36px;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 38px;
       align-items: center;
     }
     .pill-tag {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: #fff;
+      background: rgba(255, 255, 255, 0.92);
       border: 2px solid var(--border);
-      padding: 7px 15px;
+      padding: 7px 16px;
       border-radius: 999px;
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       color: var(--emerald-dark);
       margin-bottom: 16px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.05);
     }
     .hero h1 {
-      font-size: clamp(2.2rem, 4.4vw, 3.55rem);
-      line-height: 1.08;
+      font-size: clamp(2.25rem, 4.5vw, 3.65rem);
+      line-height: 1.07;
       margin-bottom: 16px;
       color: var(--ink);
     }
-    .hero h1 span { color: var(--emerald); }
+    .hero h1 span {
+      background: linear-gradient(120deg, var(--emerald), #10B981, var(--amber-dark));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
     .hero-lead {
-      font-size: 1.12rem;
+      font-size: 1.13rem;
       color: var(--ink-soft);
       font-weight: 700;
       margin-bottom: 26px;
@@ -249,7 +455,7 @@
     .trust-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 14px;
+      gap: 12px;
       font-size: 0.92rem;
       font-weight: 800;
       color: var(--ink-soft);
@@ -258,150 +464,172 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: rgba(255, 255, 255, 0.8);
-      padding: 6px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.85);
+      padding: 7px 13px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.03);
     }
 
     .hero-visual {
       position: relative;
+      perspective: 1200px;
     }
     .hero-frame {
-      background: var(--white);
-      padding: 12px;
-      border-radius: 32px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 13px;
+      border-radius: 34px;
       border: 3px solid var(--border);
-      box-shadow: 0 22px 48px rgba(36, 49, 39, 0.14);
-      transform: rotate(1deg);
-      transition: transform 0.25s ease;
+      box-shadow: 0 26px 56px rgba(33, 48, 38, 0.16);
+      transform-style: preserve-3d;
+      position: relative;
     }
-    .hero-frame:hover { transform: rotate(0deg) scale(1.01); }
     .hero-frame img {
-      border-radius: 22px;
+      border-radius: 24px;
       width: 100%;
       aspect-ratio: 16 / 9;
       object-fit: cover;
+      transform: translateZ(10px);
     }
     .float-badge {
       position: absolute;
+      z-index: 4;
       background: var(--white);
-      border: 2px solid var(--border);
+      border: 2.5px solid var(--border);
       border-radius: 18px;
-      padding: 9px 14px;
+      padding: 10px 16px;
       font-family: 'Fredoka', sans-serif;
       font-weight: 600;
-      font-size: 0.92rem;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.11);
+      font-size: 0.94rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.13);
+      transform: translateZ(var(--xr-depth));
       animation: floatY 3.6s ease-in-out infinite;
     }
-    .float-top { top: -14px; left: -12px; color: var(--coral-dark); }
-    .float-bottom { bottom: -14px; right: 14px; color: var(--emerald-dark); animation-delay: 1.4s; }
+    .float-top { top: -16px; left: -10px; color: var(--coral-dark); }
+    .float-bottom { bottom: -16px; right: 14px; color: var(--emerald-dark); animation-delay: 1.4s; }
     @keyframes floatY {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-7px); }
+      0%, 100% { transform: translateY(0) translateZ(var(--xr-depth)); }
+      50% { transform: translateY(-8px) translateZ(var(--xr-depth)); }
     }
 
     /* Section Headers */
-    section { padding: 54px 0; }
+    section { padding: 54px 0; position: relative; z-index: 2; }
     .sec-head {
       text-align: center;
-      max-width: 680px;
-      margin: 0 auto 34px;
+      max-width: 700px;
+      margin: 0 auto 36px;
     }
     .sec-eyebrow {
       display: inline-block;
       font-weight: 800;
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--emerald);
-      background: rgba(47, 133, 90, 0.11);
-      padding: 5px 14px;
+      color: var(--emerald-dark);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid rgba(47, 133, 90, 0.25);
+      padding: 5px 15px;
       border-radius: 999px;
       margin-bottom: 10px;
     }
-    .sec-head h2 {
-      font-size: clamp(1.8rem, 3.2vw, 2.55rem);
-      margin-bottom: 10px;
-    }
-    .sec-head p {
-      color: var(--ink-soft);
-      font-weight: 700;
-      font-size: 1.04rem;
-    }
+    .sec-head h2 { font-size: clamp(1.85rem, 3.3vw, 2.65rem); margin-bottom: 10px; }
+    .sec-head p { color: var(--ink-soft); font-weight: 700; font-size: 1.05rem; }
 
-    /* Meet the 4 Heroes Grid */
+    /* Meet the 4 Heroes 3D Grid */
     .heroes-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 20px;
+      gap: 22px;
+      perspective: 1200px;
     }
     .hero-card {
-      background: var(--white);
+      background: rgba(255, 255, 255, 0.92);
       border-radius: var(--radius-lg);
       border: 3px solid var(--border);
       padding: 16px;
       text-align: center;
       box-shadow: var(--shadow-card);
       cursor: pointer;
-      transition: transform 0.2s cubic-bezier(.34,1.56,.64,1), border-color 0.2s ease;
+      transform-style: preserve-3d;
+      transition: transform 0.22s cubic-bezier(.34,1.56,.64,1), border-color 0.2s ease, box-shadow 0.22s ease;
       position: relative;
+      overflow: hidden;
     }
-    .hero-card:hover { transform: translateY(-6px); }
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255,255,255,0.65), transparent 58%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+    .hero-card:hover::before { opacity: 1; }
+    .hero-card:hover { box-shadow: 0 24px 48px rgba(33, 48, 38, 0.16); }
     .hero-card.active {
       border-color: var(--amber);
-      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 22px 50px rgba(245, 158, 11, 0.25);
     }
-    .hero-card[data-hero="spark"] { border-top: 7px solid var(--coral); }
-    .hero-card[data-hero="bruno"] { border-top: 7px solid var(--amber); }
-    .hero-card[data-hero="ollie"] { border-top: 7px solid var(--emerald); }
-    .hero-card[data-hero="bonnie"] { border-top: 7px solid var(--sky); }
+    .hero-card.pop { animation: cardPop 0.42s cubic-bezier(.34,1.56,.64,1); }
+    @keyframes cardPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.06) translateY(-10px); }
+      100% { transform: scale(1); }
+    }
+
+    .hero-card[data-hero="spark"] { border-top: 8px solid var(--coral); }
+    .hero-card[data-hero="bruno"] { border-top: 8px solid var(--amber); }
+    .hero-card[data-hero="ollie"] { border-top: 8px solid var(--emerald); }
+    .hero-card[data-hero="bonnie"] { border-top: 8px solid var(--sky); }
 
     .hero-avatar {
       width: 100%;
-      aspect-ratio: 4 / 4.3;
+      aspect-ratio: 4 / 4.4;
       object-fit: cover;
       object-position: top center;
-      border-radius: 20px;
+      border-radius: 22px;
       margin-bottom: 14px;
       background: var(--cream);
+      transform: translateZ(16px);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.08);
     }
     .hero-role {
       display: inline-block;
-      font-size: 0.78rem;
+      font-size: 0.79rem;
       font-weight: 800;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
       margin-bottom: 6px;
+      transform: translateZ(22px);
     }
     .role-spark { background: #FFE4E6; color: #BE123C; }
     .role-bruno { background: #FEF3C7; color: #B45309; }
     .role-ollie { background: #DCFCE7; color: #166534; }
     .role-bonnie { background: #DBEAFE; color: #1D4ED8; }
-    .hero-card h3 { font-size: 1.35rem; margin-bottom: 4px; }
-    .hero-card p { font-size: 0.92rem; color: var(--ink-soft); font-weight: 700; }
+    .hero-card h3 { font-size: 1.38rem; margin-bottom: 5px; transform: translateZ(24px); }
+    .hero-card p { font-size: 0.93rem; color: var(--ink-soft); font-weight: 700; transform: translateZ(14px); }
 
     .hero-spotlight {
-      margin-top: 24px;
-      background: var(--white);
+      margin-top: 26px;
+      background: rgba(255, 255, 255, 0.94);
       border: 3px solid var(--amber);
       border-radius: var(--radius-md);
-      padding: 18px 24px;
+      padding: 20px 26px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 18px;
       box-shadow: var(--shadow-card);
     }
-    .hero-spotlight strong { font-family: 'Fredoka', sans-serif; font-size: 1.18rem; color: var(--emerald-dark); }
+    .hero-spotlight strong { font-family: 'Fredoka', sans-serif; font-size: 1.22rem; color: var(--emerald-dark); }
     .hero-spotlight span { color: var(--ink-soft); font-weight: 700; }
 
     /* Video Hub */
     .video-hub {
-      background: linear-gradient(180deg, #FFFFFF, #FFF5E1);
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(14px);
       border: 3px solid var(--border);
-      border-radius: 34px;
+      border-radius: 36px;
       padding: 34px;
       box-shadow: var(--shadow-card);
     }
@@ -414,9 +642,10 @@
     }
     .tab-btn {
       font-family: 'Fredoka', sans-serif;
-      font-size: 1.02rem;
+      font-size: 1.03rem;
       font-weight: 600;
-      padding: 11px 22px;
+      min-height: 48px;
+      padding: 11px 24px;
       border-radius: 999px;
       border: 2px solid var(--border);
       background: #fff;
@@ -425,143 +654,132 @@
       transition: all 0.16s ease;
     }
     .tab-btn.active {
-      background: var(--emerald);
+      background: linear-gradient(180deg, #38A169 0%, var(--emerald) 100%);
       color: #fff;
       border-color: var(--emerald-dark);
-      box-shadow: 0 4px 0 var(--emerald-dark);
+      box-shadow: 0 5px 0 var(--emerald-dark);
     }
     .player-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      border-radius: 24px;
+      border-radius: 26px;
       overflow: hidden;
       background: #142218;
       border: 3px solid var(--border);
-      box-shadow: 0 14px 32px rgba(0,0,0,0.14);
+      box-shadow: 0 18px 38px rgba(0,0,0,0.16);
     }
-    .player-wrap iframe {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
+    .player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
     .video-footer {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      margin-top: 20px;
+      margin-top: 22px;
     }
 
     /* Freebie Magnet Banner */
     .freebie-box {
-      background: linear-gradient(135deg, #2F855A 0%, #276749 100%);
+      background: linear-gradient(135deg, #2F855A 0%, #1F6F49 60%, #1B4D3E 100%);
       color: #fff;
-      border-radius: 34px;
-      padding: 36px;
+      border-radius: 36px;
+      padding: 38px;
       display: grid;
       grid-template-columns: 0.9fr 1.1fr;
-      gap: 32px;
+      gap: 34px;
       align-items: center;
-      box-shadow: 0 22px 44px rgba(39, 103, 73, 0.25);
+      box-shadow: 0 26px 52px rgba(31, 111, 73, 0.28);
+      position: relative;
+      overflow: hidden;
     }
     .freebie-img {
       background: #fff;
-      padding: 10px;
-      border-radius: 24px;
+      padding: 11px;
+      border-radius: 26px;
       transform: rotate(-2deg);
-      box-shadow: 0 14px 30px rgba(0,0,0,0.22);
+      transition: transform 0.25s ease;
+      box-shadow: 0 18px 36px rgba(0,0,0,0.24);
     }
-    .freebie-img img { border-radius: 16px; }
+    .freebie-box:hover .freebie-img { transform: rotate(0deg) scale(1.03); }
+    .freebie-img img { border-radius: 18px; }
     .freebie-pill {
       display: inline-block;
       background: var(--amber);
       color: #241902;
       font-weight: 800;
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       padding: 5px 14px;
       border-radius: 999px;
       margin-bottom: 12px;
     }
-    .freebie-box h2 { font-size: clamp(1.75rem, 3vw, 2.35rem); line-height: 1.14; margin-bottom: 12px; }
+    .freebie-box h2 { font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.14; margin-bottom: 12px; }
     .freebie-box p { color: #E6FFFA; font-weight: 700; margin-bottom: 18px; }
-    .freebie-list {
-      list-style: none;
-      display: grid;
-      gap: 8px;
-      margin-bottom: 24px;
-      font-weight: 700;
-    }
+    .freebie-list { list-style: none; display: grid; gap: 8px; margin-bottom: 24px; font-weight: 700; }
 
-    /* Products Grid */
+    /* Products 3D Grid */
     .products-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 26px;
+      gap: 28px;
+      perspective: 1200px;
     }
     .product-card {
-      background: var(--white);
+      background: rgba(255, 255, 255, 0.94);
       border: 3px solid var(--border);
-      border-radius: 30px;
+      border-radius: 32px;
       overflow: hidden;
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease-out, box-shadow 0.22s ease;
     }
+    .product-card:hover { box-shadow: 0 26px 54px rgba(33, 48, 38, 0.16); }
     .product-media {
-      background: var(--cream-deep);
-      padding: 18px;
+      background: linear-gradient(135deg, #FFF2D2, #E9F9EE);
+      padding: 20px;
       display: grid;
       place-items: center;
     }
     .product-media img {
-      border-radius: 18px;
-      max-height: 290px;
+      border-radius: 20px;
+      max-height: 295px;
       width: auto;
       object-fit: contain;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.1);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.12);
+      transform: translateZ(16px);
     }
-    .product-body {
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-    }
+    .product-body { padding: 26px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
     .store-badge {
       display: inline-flex;
       align-self: flex-start;
       padding: 4px 12px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 800;
       background: #EDE9FE;
       color: #5B21B6;
     }
-    .product-body h3 { font-size: 1.45rem; }
-    .product-body p { color: var(--ink-soft); font-weight: 700; font-size: 0.96rem; }
-    .product-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: auto;
-      padding-top: 8px;
-    }
+    .product-body h3 { font-size: 1.48rem; }
+    .product-body p { color: var(--ink-soft); font-weight: 700; font-size: 0.97rem; }
+    .product-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
     .meta-tag {
       background: var(--cream);
-      border: 1px solid var(--border);
-      padding: 4px 10px;
+      border: 1.5px solid var(--border);
+      padding: 5px 11px;
       border-radius: 10px;
-      font-size: 0.82rem;
+      font-size: 0.83rem;
       font-weight: 800;
       color: var(--ink-soft);
     }
 
     footer {
+      position: relative;
+      z-index: 2;
       border-top: 2px solid var(--border);
+      background: rgba(255, 249, 236, 0.82);
+      backdrop-filter: blur(10px);
       padding: 36px 0 44px;
       text-align: center;
       color: var(--ink-soft);
@@ -577,24 +795,58 @@
       color: var(--emerald-dark);
     }
 
-    /* Scroll reveal */
-    .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.45s ease, transform 0.45s ease; }
+    .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.48s ease, transform 0.48s ease; }
     .reveal.visible { opacity: 1; transform: translateY(0); }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1024px) {
       .hero-grid, .freebie-box { grid-template-columns: 1fr; }
       .heroes-grid { grid-template-columns: repeat(2, 1fr); }
       .products-grid { grid-template-columns: 1fr; }
       .nav-links { display: none; }
     }
-    @media (max-width: 560px) {
+    @media (max-width: 600px) {
       .heroes-grid { grid-template-columns: 1fr; }
       .hero-spotlight { flex-direction: column; align-items: flex-start; }
       .video-hub, .freebie-box { padding: 22px; }
+      .xr-toggle span { display: none; }
+      .btn { width: 100%; }
+      .nav-actions .btn { width: auto; padding: 10px 16px; font-size: 0.92rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .aurora-blob, .bg-beams, .float-badge, .top-strip { animation: none !important; }
+      .reveal { opacity: 1; transform: none; transition: none; }
     }
   </style>
 </head>
 <body>
+
+  <!-- 21ST.DEV MULTI-LAYER DYNAMIC 3D BACKGROUND ENGINE -->
+  <div id="bg-stage" aria-hidden="true">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+    <div class="aurora-blob blob-4"></div>
+
+    <svg class="bg-beams" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="sunBeam1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.38" />
+          <stop offset="100%" stop-color="#FDE68A" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="sunBeam2" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="#6EE7B7" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points="80,0 320,0 780,900 420,900" fill="url(#sunBeam1)" />
+      <polygon points="560,0 780,0 1240,900 940,900" fill="url(#sunBeam1)" />
+      <polygon points="1040,0 1320,0 820,900 540,900" fill="url(#sunBeam2)" />
+    </svg>
+
+    <div class="dot-matrix"></div>
+    <div id="spotlight"></div>
+    <canvas id="fxCanvas"></canvas>
+  </div>
 
   <div class="top-strip">
     New 3D Shorts Daily + Full Forest Episodes on YouTube • 100% Made for Kids (Ages 4–8)
@@ -612,9 +864,14 @@
         <a href="#freebie">Free Printable</a>
         <a href="#books">Books &amp; Cards</a>
       </nav>
-      <a class="btn btn-coral" href="https://www.youtube.com/channel/UCgN0lF1S_PgiiUy3hwwD1dQ?sub_confirmation=1" target="_blank" rel="noopener">
-        Subscribe on YouTube
-      </a>
+      <div class="nav-actions">
+        <button id="xrToggleBtn" class="xr-toggle" type="button" aria-pressed="false" title="Boost 3D Depth &amp; Spatial Headset Comfort">
+          3D / VR <span>Depth</span>
+        </button>
+        <a class="btn btn-coral" href="https://www.youtube.com/channel/UCgN0lF1S_PgiiUy3hwwD1dQ?sub_confirmation=1" target="_blank" rel="noopener">
+          Subscribe
+        </a>
+      </div>
     </div>
   </header>
 
@@ -626,7 +883,7 @@
           <div class="pill-tag">3D Animated Woodland Series • Ages 4–8</div>
           <h1>Small Team. <span>Big Ideas.</span> Endless Forest Fixes!</h1>
           <p class="hero-lead">
-            Welcome to <strong>Menderwood Workshop</strong>! Join Spark, Bruno, Ollie, and Bonnie in funny, heart-warming 3D stories that build curiosity, kindness, and calm problem-solving — both on screen and at the kitchen table.
+            Welcome to <strong>Menderwood Workshop</strong>! Join Spark, Bruno, Ollie, and Bonnie in funny, heart-warming 3D stories that build curiosity, kindness, and calm problem-solving — across every screen from phones and tablets to 3D headsets.
           </p>
           <div class="hero-actions">
             <a class="btn btn-coral" href="#watch">Watch Free Episodes</a>
@@ -639,12 +896,12 @@
           </div>
         </div>
 
-        <div class="hero-visual">
-          <div class="float-badge float-top">New Shorts Daily!</div>
-          <div class="hero-frame">
-            <img src="assets/group_canon.jpg" alt="Menderwood Fix-It Friends: Ollie, Bruno, Spark, and Bonnie in their forest workshop" />
+        <div class="hero-visual tilt-stage">
+          <div class="hero-frame tilt-card glass-panel">
+            <div class="float-badge float-top">New Shorts Daily!</div>
+            <img src="assets/group_canon.jpg" alt="Menderwood Fix-It Friends: Bruno, Bonnie, Spark, and Ollie in their forest workshop" />
+            <div class="float-badge float-bottom">Bruno • Bonnie • Spark • Ollie</div>
           </div>
-          <div class="float-badge float-bottom">Spark • Bruno • Ollie • Bonnie</div>
         </div>
       </div>
     </section>
@@ -655,45 +912,45 @@
         <div class="sec-head">
           <span class="sec-eyebrow">Official Character Guide</span>
           <h2>Meet the 4 Fix-It Friends</h2>
-          <p>Tap any character card to hear their motto and see how they help solve every forest mishap.</p>
+          <p>Tap or hover any 3D hero card to spark a forest burst and hear how they solve every woodland mishap.</p>
         </div>
 
         <div class="heroes-grid" id="heroesGrid">
-          <article class="hero-card active" data-hero="spark" tabindex="0">
+          <article class="hero-card tilt-card active" data-hero="spark" tabindex="0">
             <img class="hero-avatar" src="assets/spark.jpg" alt="Spark the Hedgehog Inventor" />
             <span class="hero-role role-spark">The Inventor</span>
             <h3>Spark</h3>
-            <p>Hedgehog engineer in her cream scarf &amp; backpack — always building wild 17-gear gadgets.</p>
+            <p>Hedgehog engineer in her field vest, brass goggles &amp; sketchbook — crafting wild 17-gear fixes.</p>
           </article>
 
-          <article class="hero-card" data-hero="bruno" tabindex="0">
+          <article class="hero-card tilt-card" data-hero="bruno" tabindex="0">
             <img class="hero-avatar" src="assets/bruno.jpg" alt="Bruno the Beaver Builder" />
             <span class="hero-role role-bruno">The Builder</span>
             <h3>Bruno</h3>
             <p>Warm-hearted beaver in his yellow hard hat &amp; denim overalls — hammers first, checks doors second!</p>
           </article>
 
-          <article class="hero-card" data-hero="ollie" tabindex="0">
+          <article class="hero-card tilt-card" data-hero="ollie" tabindex="0">
             <img class="hero-avatar" src="assets/ollie.jpg" alt="Ollie the Owl Observer" />
             <span class="hero-role role-ollie">The Observer</span>
             <h3>Ollie</h3>
-            <p>Curious owl with blue aviator goggles &amp; brass compass — notices every tiny clue others miss.</p>
+            <p>Curious owl in round spectacles, green knit scarf &amp; brass spyglass — spots every tiny clue.</p>
           </article>
 
-          <article class="hero-card" data-hero="bonnie" tabindex="0">
+          <article class="hero-card tilt-card" data-hero="bonnie" tabindex="0">
             <img class="hero-avatar" src="assets/bonnie.jpg" alt="Bonnie the Panda Explorer" />
             <span class="hero-role role-bonnie">The Explorer</span>
             <h3>Bonnie</h3>
-            <p>Fearless panda with a gold wrist compass &amp; berry-muffin satchel — turns oops moments into giggles.</p>
+            <p>Cheerful panda with her red neckerchief, brass compass &amp; crisp apple — turns oops moments into giggles.</p>
           </article>
         </div>
 
-        <div class="hero-spotlight" id="heroSpotlight" aria-live="polite">
+        <div class="hero-spotlight glass-panel" id="heroSpotlight" aria-live="polite">
           <div>
             <strong id="spotName">Spark the Hedgehog Inventor</strong><br />
             <span id="spotQuote">"One tiny pine drop beats seventeen gears — but seventeen gears look cooler!"</span>
           </div>
-          <a class="btn btn-outline" href="#watch">See Spark in Action</a>
+          <a class="btn btn-outline" href="#watch">See in Action</a>
         </div>
       </div>
     </section>
@@ -707,7 +964,7 @@
           <p>Switch between quick laugh-out-loud Shorts and full 3-minute forest adventures.</p>
         </div>
 
-        <div class="video-hub">
+        <div class="video-hub glass-panel">
           <div class="tab-bar" role="tablist">
             <button class="tab-btn active" type="button" data-list="PLfhhduP714wI" data-link="https://www.youtube.com/playlist?list=PLfhhduP714wI">
               Menderwood Shorts (Quick Laughs)
@@ -775,7 +1032,7 @@
         </div>
 
         <div class="products-grid">
-          <article class="product-card">
+          <article class="product-card tilt-card">
             <div class="product-media">
               <img src="assets/sel_cards_preview.png" alt="Menderwood SEL Emotion Cards Building Pack Preview" />
             </div>
@@ -797,7 +1054,7 @@
             </div>
           </article>
 
-          <article class="product-card">
+          <article class="product-card tilt-card">
             <div class="product-media">
               <img src="assets/kdp_book_preview.png" alt="Menderwood Big Ideas Coloring and Activity Book Cover" />
             </div>
@@ -836,6 +1093,67 @@
   </footer>
 
   <script>
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const spotlight = document.getElementById('spotlight');
+    const xrToggleBtn = document.getElementById('xrToggleBtn');
+    let xrMode = false;
+
+    // 1. 3D / VR Spatial Mode Toggle (Deep parallax + headset/tablet comfort)
+    xrToggleBtn.addEventListener('click', () => {
+      xrMode = !xrMode;
+      document.body.classList.toggle('xr-mode', xrMode);
+      xrToggleBtn.classList.toggle('active', xrMode);
+      xrToggleBtn.setAttribute('aria-pressed', String(xrMode));
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
+      spawnBurst(window.innerWidth * 0.85, 44, 18);
+    });
+
+    // 2. Spotlight + Pointer/Touch Coordinate Tracking
+    const pointer = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35, active: false };
+    window.addEventListener('pointermove', (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+      spotlight.style.left = e.clientX + 'px';
+      spotlight.style.top = e.clientY + 'px';
+    }, { passive: true });
+
+    // Gyroscope parallax for tablets, phones & 3D VR headsets
+    const gyro = { rx: 0, ry: 0 };
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma === null || e.beta === null) return;
+      gyro.rx = Math.max(-1, Math.min(1, e.gamma / 35));
+      gyro.ry = Math.max(-1, Math.min(1, (e.beta - 35) / 35));
+      const frame = document.querySelector('.hero-frame');
+      if (frame && !prefersReducedMotion) {
+        const mult = xrMode ? 12 : 7;
+        frame.style.transform = `rotateY(${(gyro.rx * mult).toFixed(2)}deg) rotateX(${(-gyro.ry * mult).toFixed(2)}deg)`;
+      }
+    }, { passive: true });
+
+    // 3. 3D Interactive Tilt Cards (Mouse + Touch friendly)
+    document.querySelectorAll('.tilt-card').forEach((card) => {
+      if (prefersReducedMotion) return;
+      card.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const rect = card.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width;
+        const ny = (e.clientY - rect.top) / rect.height;
+        const maxTilt = xrMode ? 14 : 8;
+        const ry = (nx - 0.5) * maxTilt * 2;
+        const rx = (0.5 - ny) * maxTilt * 2;
+        card.style.setProperty('--mx', (nx * 100).toFixed(1) + '%');
+        card.style.setProperty('--my', (ny * 100).toFixed(1) + '%');
+        card.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`;
+      });
+      card.addEventListener('pointerleave', () => {
+        card.style.transform = '';
+      });
+    });
+
+    // 4. Interactive Hero Cards + Sparkle Burst
     const heroData = {
       spark: {
         name: "Spark the Hedgehog Inventor",
@@ -851,7 +1169,7 @@
       },
       bonnie: {
         name: "Bonnie the Panda Explorer",
-        quote: '"Why walk around the giant acorn when we can Panda-Roll straight to adventure?"'
+        quote: '"Why walk around the giant acorn when we can hug-roll straight to adventure?"'
       }
     };
 
@@ -860,14 +1178,18 @@
     const spotQuote = document.getElementById('spotQuote');
 
     heroCards.forEach((card) => {
-      const activate = () => {
-        heroCards.forEach((c) => c.classList.remove('active'));
-        card.classList.add('active');
+      const activate = (ev) => {
+        heroCards.forEach((c) => c.classList.remove('active', 'pop'));
+        card.classList.add('active', 'pop');
         const info = heroData[card.dataset.hero];
         if (info) {
           spotName.textContent = info.name;
           spotQuote.textContent = info.quote;
         }
+        const rect = card.getBoundingClientRect();
+        const cx = (ev && ev.clientX) || (rect.left + rect.width / 2);
+        const cy = (ev && ev.clientY) || (rect.top + rect.height / 2);
+        spawnBurst(cx, cy, 16);
       };
       card.addEventListener('click', activate);
       card.addEventListener('keydown', (e) => {
@@ -878,29 +1200,144 @@
       });
     });
 
+    // 5. Playlist Tab Switcher
     const tabBtns = document.querySelectorAll('.tab-btn');
     const ytPlayer = document.getElementById('ytPlayer');
     const playlistDirectLink = document.getElementById('playlistDirectLink');
-
     tabBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         tabBtns.forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        const listId = btn.dataset.list;
-        ytPlayer.src = 'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(listId);
+        ytPlayer.src = 'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(btn.dataset.list);
         playlistDirectLink.href = btn.dataset.link;
       });
     });
 
+    // 6. Scroll Reveal
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-        }
+        if (entry.isIntersecting) entry.target.classList.add('visible');
       });
-    }, { threshold: 0.1 });
-
+    }, { threshold: 0.08 });
     document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+    // 7. Interactive Canvas Particles (Fireflies, Floating Stars & Forest Sparkles)
+    const canvas = document.getElementById('fxCanvas');
+    const ctx = canvas.getContext('2d');
+    const colors = ['#F59E0B', '#34D399', '#60A5FA', '#FB7185', '#FBBF24'];
+    const particles = [];
+    const bursts = [];
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const baseCount = window.innerWidth < 768 ? 26 : 46;
+    for (let i = 0; i < baseCount; i++) {
+      particles.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: -0.15 - Math.random() * 0.45,
+        r: 2.2 + Math.random() * 4.2,
+        alpha: 0.35 + Math.random() * 0.5,
+        color: colors[i % colors.length],
+        phase: Math.random() * Math.PI * 2,
+        star: i % 4 === 0
+      });
+    }
+
+    function spawnBurst(x, y, count) {
+      if (prefersReducedMotion) return;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+        const speed = 1.8 + Math.random() * 3.8;
+        bursts.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.8,
+          r: 2.5 + Math.random() * 3.5,
+          life: 1,
+          color: colors[i % colors.length]
+        });
+      }
+    }
+
+    function drawStar(cx, cy, spikes, outerR, innerR) {
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / spikes;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function tick() {
+      if (prefersReducedMotion) return;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (const p of particles) {
+        p.phase += 0.025;
+        p.x += p.vx + Math.sin(p.phase) * 0.3 + gyro.rx * 0.6;
+        p.y += p.vy + gyro.ry * 0.3;
+
+        if (pointer.active) {
+          const dx = p.x - pointer.x;
+          const dy = p.y - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 130 && dist > 1) {
+            const push = (130 - dist) / 130;
+            p.x += (dx / dist) * push * 2.2;
+            p.y += (dy / dist) * push * 2.2;
+          }
+        }
+
+        if (p.y < -20) p.y = window.innerHeight + 20;
+        if (p.x < -20) p.x = window.innerWidth + 20;
+        if (p.x > window.innerWidth + 20) p.x = -20;
+
+        ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.phase));
+        ctx.fillStyle = p.color;
+        if (p.star) {
+          drawStar(p.x, p.y, 4, p.r * 1.45, p.r * 0.55);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vy += 0.08;
+        b.life -= 0.028;
+        if (b.life <= 0) {
+          bursts.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = b.life;
+        ctx.fillStyle = b.color;
+        drawStar(b.x, b.y, 4, b.r * 1.6, b.r * 0.6);
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(tick);
+    }
+
+    if (!prefersReducedMotion) requestAnimationFrame(tick);
   </script>
 </body>
 </html>
