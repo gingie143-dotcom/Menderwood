@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menderwood: Fix-It Friends — 3D Kids Animated Series, Calm Corner &amp; Activity Books</title>
+  <meta name="description" content="Meet Spark, Bruno, Ollie, and Bonnie in Menderwood Workshop! Watch 100% Made-for-Kids 3D animated Shorts &amp; full episodes, grab our FREE Calm Corner SEL Starter Pack, and explore activity books for ages 4–8." />
+  <meta name="keywords" content="Menderwood, Fix-It Friends, kids animated series, preschool STEM, SEL emotion cards, calm down corner printable, kids coloring activity book ages 4-8, YouTube Kids" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://gingie143-dotcom.github.io/Menderwood/" />
+
+  <!-- OpenGraph & Pinterest Rich Pin Metadata -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Menderwood Workshop" />
+  <meta property="og:title" content="Menderwood: Fix-It Friends — Small Team. Big Ideas!" />
+  <meta property="og:description" content="Watch hilarious 3D forest fix-it stories on YouTube &amp; download the FREE Calm Corner Emotion Starter Pack for kids ages 4–8." />
+  <meta property="og:url" content="https://gingie143-dotcom.github.io/Menderwood/" />
+  <meta property="og:image" content="https://gingie143-dotcom.github.io/Menderwood/assets/group_canon.jpg" />
+  <meta property="og:image:alt" content="Spark, Bruno, Ollie, and Bonnie in Menderwood Workshop" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Menderwood: Fix-It Friends — Watch Free 3D Kids Stories" />
+  <meta name="twitter:description" content="Funny 3D animated adventures, FREE printable SEL Calm Corner starter pack, and screen-free activity books for ages 4–8." />
+  <meta name="twitter:image" content="https://gingie143-dotcom.github.io/Menderwood/assets/group_canon.jpg" />
+  <meta name="p:domain_verify" content="menderwood-workshop" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232F855A'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23F59E0B'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-size='28' font-family='Arial' font-weight='bold' fill='%23FFF9ED'%3EM%3C/text%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TVSeries",
+    "name": "Menderwood: Fix-It Friends",
+    "description": "A 3D animated preschool comedy and problem-solving series starring Spark the Hedgehog Inventor, Bruno the Beaver Builder, Ollie the Owl Observer, and Bonnie the Panda Explorer.",
+    "audience": {
+      "@type": "PeopleAudience",
+      "suggestedMinAge": 4,
+      "suggestedMaxAge": 8
+    },
+    "url": "https://gingie143-dotcom.github.io/Menderwood/",
+    "sameAs": [
+      "https://www.youtube.com/channel/UCgN0lF1S_PgiiUy3hwwD1dQ",
+      "https://www.youtube.com/playlist?list=PLfhhduP714wI",
+      "https://www.youtube.com/playlist?list=PLBDPcT9uDrRE"
+    ],
+    "image": "https://gingie143-dot-com.github.io/Menderwood/assets/group_canon.jpg"
+  }
+  </script>
+
+  <style>
+    :root {
+      --cream: #FFF9ED;
+      --cream-deep: #FFF1D6;
+      --white: #FFFFFF;
+      --ink: #243127;
+      --ink-soft: #4F6155;
+      --emerald: #2F855A;
+      --emerald-dark: #226644;
+      --amber: #F59E0B;
+      --amber-dark: #D97706;
+      --sky: #3B82F6;
+      --sky-dark: #2563EB;
+      --coral: #F43F5E;
+      --coral-dark: #E11D48;
+      --purple: #8B5CF6;
+      --border: #EADBC0;
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --shadow-card: 0 14px 36px rgba(36, 49, 39, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(245, 158, 11, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(59, 130, 246, 0.12), transparent 34%),
+        radial-gradient(circle at 50% 60%, rgba(47, 133, 90, 0.07), transparent 45%),
+        var(--cream);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .brand-font {
+      font-family: 'Fredoka', system-ui, sans-serif;
+      letter-spacing: -0.01em;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    .container {
+      width: min(1140px, 92%);
+      margin: 0 auto;
+    }
+
+    /* Tactile 3D Toy-Block Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 1.02rem;
+      padding: 13px 24px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      user-select: none;
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.03); }
+    .btn:active { transform: translateY(3px); }
+
+    .btn-coral {
+      background: var(--coral);
+      color: #fff;
+      box-shadow: 0 5px 0 var(--coral-dark), 0 12px 24px rgba(244, 63, 94, 0.25);
+    }
+    .btn-coral:active { box-shadow: 0 2px 0 var(--coral-dark); }
+
+    .btn-amber {
+      background: var(--amber);
+      color: #241902;
+      box-shadow: 0 5px 0 var(--amber-dark), 0 12px 24px rgba(245, 158, 11, 0.25);
+    }
+    .btn-amber:active { box-shadow: 0 2px 0 var(--amber-dark); }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: #fff;
+      box-shadow: 0 5px 0 var(--emerald-dark), 0 12px 24px rgba(47, 133, 90, 0.22);
+    }
+    .btn-emerald:active { box-shadow: 0 2px 0 var(--emerald-dark); }
+
+    .btn-outline {
+      background: var(--white);
+      color: var(--ink);
+      border-color: var(--border);
+      box-shadow: 0 4px 0 var(--border);
+    }
+    .btn-outline:active { box-shadow: 0 1px 0 var(--border); }
+
+    /* Top Sunbeam Strip */
+    .top-strip {
+      background: linear-gradient(90deg, var(--emerald), #38A169, var(--amber));
+      color: #fff;
+      text-align: center;
+      padding: 8px 16px;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    /* Sticky Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      background: rgba(255, 249, 237, 0.88);
+      border-bottom: 2px solid rgba(234, 219, 192, 0.7);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--emerald-dark);
+    }
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--amber), var(--coral));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+    .nav-links a:hover { color: var(--emerald); }
+
+    /* Hero Section */
+    .hero {
+      padding: 46px 0 56px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 2px solid var(--border);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--emerald-dark);
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .hero h1 {
+      font-size: clamp(2.2rem, 4.4vw, 3.55rem);
+      line-height: 1.08;
+      margin-bottom: 16px;
+      color: var(--ink);
+    }
+    .hero h1 span { color: var(--emerald); }
+    .hero-lead {
+      font-size: 1.12rem;
+      color: var(--ink-soft);
+      font-weight: 700;
+      margin-bottom: 26px;
+      max-width: 54ch;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .trust-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+    .trust-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.8);
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .hero-visual {
+      position: relative;
+    }
+    .hero-frame {
+      background: var(--white);
+      padding: 12px;
+      border-radius: 32px;
+      border: 3px solid var(--border);
+      box-shadow: 0 22px 48px rgba(36, 49, 39, 0.14);
+      transform: rotate(1deg);
+      transition: transform 0.25s ease;
+    }
+    .hero-frame:hover { transform: rotate(0deg) scale(1.01); }
+    .hero-frame img {
+      border-radius: 22px;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+    }
+    .float-badge {
+      position: absolute;
+      background: var(--white);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 9px 14px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 0.92rem;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.11);
+      animation: floatY 3.6s ease-in-out infinite;
+    }
+    .float-top { top: -14px; left: -12px; color: var(--coral-dark); }
+    .float-bottom { bottom: -14px; right: 14px; color: var(--emerald-dark); animation-delay: 1.4s; }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    /* Section Headers */
+    section { padding: 54px 0; }
+    .sec-head {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 34px;
+    }
+    .sec-eyebrow {
+      display: inline-block;
+      font-weight: 800;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+      background: rgba(47, 133, 90, 0.11);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .sec-head h2 {
+      font-size: clamp(1.8rem, 3.2vw, 2.55rem);
+      margin-bottom: 10px;
+    }
+    .sec-head p {
+      color: var(--ink-soft);
+      font-weight: 700;
+      font-size: 1.04rem;
+    }
+
+    /* Meet the 4 Heroes Grid */
+    .heroes-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+    .hero-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      border: 3px solid var(--border);
+      padding: 16px;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(.34,1.56,.64,1), border-color 0.2s ease;
+      position: relative;
+    }
+    .hero-card:hover { transform: translateY(-6px); }
+    .hero-card.active {
+      border-color: var(--amber);
+      transform: translateY(-8px) scale(1.02);
+    }
+    .hero-card[data-hero="spark"] { border-top: 7px solid var(--coral); }
+    .hero-card[data-hero="bruno"] { border-top: 7px solid var(--amber); }
+    .hero-card[data-hero="ollie"] { border-top: 7px solid var(--emerald); }
+    .hero-card[data-hero="bonnie"] { border-top: 7px solid var(--sky); }
+
+    .hero-avatar {
+      width: 100%;
+      aspect-ratio: 4 / 4.3;
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 20px;
+      margin-bottom: 14px;
+      background: var(--cream);
+    }
+    .hero-role {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .role-spark { background: #FFE4E6; color: #BE123C; }
+    .role-bruno { background: #FEF3C7; color: #B45309; }
+    .role-ollie { background: #DCFCE7; color: #166534; }
+    .role-bonnie { background: #DBEAFE; color: #1D4ED8; }
+    .hero-card h3 { font-size: 1.35rem; margin-bottom: 4px; }
+    .hero-card p { font-size: 0.92rem; color: var(--ink-soft); font-weight: 700; }
+
+    .hero-spotlight {
+      margin-top: 24px;
+      background: var(--white);
+      border: 3px solid var(--amber);
+      border-radius: var(--radius-md);
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      box-shadow: var(--shadow-card);
+    }
+    .hero-spotlight strong { font-family: 'Fredoka', sans-serif; font-size: 1.18rem; color: var(--emerald-dark); }
+    .hero-spotlight span { color: var(--ink-soft); font-weight: 700; }
+
+    /* Video Hub */
+    .video-hub {
+      background: linear-gradient(180deg, #FFFFFF, #FFF5E1);
+      border: 3px solid var(--border);
+      border-radius: 34px;
+      padding: 34px;
+      box-shadow: var(--shadow-card);
+    }
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.02rem;
+      font-weight: 600;
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .tab-btn.active {
+      background: var(--emerald);
+      color: #fff;
+      border-color: var(--emerald-dark);
+      box-shadow: 0 4px 0 var(--emerald-dark);
+    }
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #142218;
+      border: 3px solid var(--border);
+      box-shadow: 0 14px 32px rgba(0,0,0,0.14);
+    }
+    .player-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .video-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    /* Freebie Magnet Banner */
+    .freebie-box {
+      background: linear-gradient(135deg, #2F855A 0%, #276749 100%);
+      color: #fff;
+      border-radius: 34px;
+      padding: 36px;
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 32px;
+      align-items: center;
+      box-shadow: 0 22px 44px rgba(39, 103, 73, 0.25);
+    }
+    .freebie-img {
+      background: #fff;
+      padding: 10px;
+      border-radius: 24px;
+      transform: rotate(-2deg);
+      box-shadow: 0 14px 30px rgba(0,0,0,0.22);
+    }
+    .freebie-img img { border-radius: 16px; }
+    .freebie-pill {
+      display: inline-block;
+      background: var(--amber);
+      color: #241902;
+      font-weight: 800;
+      font-size: 0.84rem;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .freebie-box h2 { font-size: clamp(1.75rem, 3vw, 2.35rem); line-height: 1.14; margin-bottom: 12px; }
+    .freebie-box p { color: #E6FFFA; font-weight: 700; margin-bottom: 18px; }
+    .freebie-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      margin-bottom: 24px;
+      font-weight: 700;
+    }
+
+    /* Products Grid */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 26px;
+    }
+    .product-card {
+      background: var(--white);
+      border: 3px solid var(--border);
+      border-radius: 30px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+    }
+    .product-media {
+      background: var(--cream-deep);
+      padding: 18px;
+      display: grid;
+      place-items: center;
+    }
+    .product-media img {
+      border-radius: 18px;
+      max-height: 290px;
+      width: auto;
+      object-fit: contain;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.1);
+    }
+    .product-body {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+    .store-badge {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: #EDE9FE;
+      color: #5B21B6;
+    }
+    .product-body h3 { font-size: 1.45rem; }
+    .product-body p { color: var(--ink-soft); font-weight: 700; font-size: 0.96rem; }
+    .product-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+    .meta-tag {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+
+    footer {
+      border-top: 2px solid var(--border);
+      padding: 36px 0 44px;
+      text-align: center;
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 14px;
+      font-weight: 800;
+      color: var(--emerald-dark);
+    }
+
+    /* Scroll reveal */
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.45s ease, transform 0.45s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .hero-grid, .freebie-box { grid-template-columns: 1fr; }
+      .heroes-grid { grid-template-columns: repeat(2, 1fr); }
+      .products-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .heroes-grid { grid-template-columns: 1fr; }
+      .hero-spotlight { flex-direction: column; align-items: flex-start; }
+      .video-hub, .freebie-box { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-strip">
+    New 3D Shorts Daily + Full Forest Episodes on YouTube • 100% Made for Kids (Ages 4–8)
+  </div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-badge">M</span>
+        <span>Menderwood</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#heroes">The 4 Heroes</a>
+        <a href="#watch">Watch Episodes</a>
+        <a href="#freebie">Free Printable</a>
+        <a href="#books">Books &amp; Cards</a>
+      </nav>
+      <a class="btn btn-coral" href="https://www.youtube.com/channel/UCgN0lF1S_PgiiUy3hwwD1dQ?sub_confirmation=1" target="_blank" rel="noopener">
+        Subscribe on YouTube
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO SECTION -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="pill-tag">3D Animated Woodland Series • Ages 4–8</div>
+          <h1>Small Team. <span>Big Ideas.</span> Endless Forest Fixes!</h1>
+          <p class="hero-lead">
+            Welcome to <strong>Menderwood Workshop</strong>! Join Spark, Bruno, Ollie, and Bonnie in funny, heart-warming 3D stories that build curiosity, kindness, and calm problem-solving — both on screen and at the kitchen table.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-coral" href="#watch">Watch Free Episodes</a>
+            <a class="btn btn-amber" href="downloads/Menderwood_FREE_Calm_Corner_Starter_Sampler.pdf" download>Download FREE Starter Pack</a>
+          </div>
+          <div class="trust-row">
+            <span class="trust-chip">Made for Kids Safe</span>
+            <span class="trust-chip">4 Distinct Character Voices</span>
+            <span class="trust-chip">Screen-Free Printables</span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="float-badge float-top">New Shorts Daily!</div>
+          <div class="hero-frame">
+            <img src="assets/group_canon.jpg" alt="Menderwood Fix-It Friends: Ollie, Bruno, Spark, and Bonnie in their forest workshop" />
+          </div>
+          <div class="float-badge float-bottom">Spark • Bruno • Ollie • Bonnie</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEET THE 4 CANONICAL HEROES -->
+    <section id="heroes" class="reveal">
+      <div class="container">
+        <div class="sec-head">
+          <span class="sec-eyebrow">Official Character Guide</span>
+          <h2>Meet the 4 Fix-It Friends</h2>
+          <p>Tap any character card to hear their motto and see how they help solve every forest mishap.</p>
+        </div>
+
+        <div class="heroes-grid" id="heroesGrid">
+          <article class="hero-card active" data-hero="spark" tabindex="0">
+            <img class="hero-avatar" src="assets/spark.jpg" alt="Spark the Hedgehog Inventor" />
+            <span class="hero-role role-spark">The Inventor</span>
+            <h3>Spark</h3>
+            <p>Hedgehog engineer in her cream scarf &amp; backpack — always building wild 17-gear gadgets.</p>
+          </article>
+
+          <article class="hero-card" data-hero="bruno" tabindex="0">
+            <img class="hero-avatar" src="assets/bruno.jpg" alt="Bruno the Beaver Builder" />
+            <span class="hero-role role-bruno">The Builder</span>
+            <h3>Bruno</h3>
+            <p>Warm-hearted beaver in his yellow hard hat &amp; denim overalls — hammers first, checks doors second!</p>
+          </article>
+
+          <article class="hero-card" data-hero="ollie" tabindex="0">
+            <img class="hero-avatar" src="assets/ollie.jpg" alt="Ollie the Owl Observer" />
+            <span class="hero-role role-ollie">The Observer</span>
+            <h3>Ollie</h3>
+            <p>Curious owl with blue aviator goggles &amp; brass compass — notices every tiny clue others miss.</p>
+          </article>
+
+          <article class="hero-card" data-hero="bonnie" tabindex="0">
+            <img class="hero-avatar" src="assets/bonnie.jpg" alt="Bonnie the Panda Explorer" />
+            <span class="hero-role role-bonnie">The Explorer</span>
+            <h3>Bonnie</h3>
+            <p>Fearless panda with a gold wrist compass &amp; berry-muffin satchel — turns oops moments into giggles.</p>
+          </article>
+        </div>
+
+        <div class="hero-spotlight" id="heroSpotlight" aria-live="polite">
+          <div>
+            <strong id="spotName">Spark the Hedgehog Inventor</strong><br />
+            <span id="spotQuote">"One tiny pine drop beats seventeen gears — but seventeen gears look cooler!"</span>
+          </div>
+          <a class="btn btn-outline" href="#watch">See Spark in Action</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- YOUTUBE WATCH HUB -->
+    <section id="watch" class="reveal">
+      <div class="container">
+        <div class="sec-head">
+          <span class="sec-eyebrow">YouTube Playlists</span>
+          <h2>Watch Menderwood Free</h2>
+          <p>Switch between quick laugh-out-loud Shorts and full 3-minute forest adventures.</p>
+        </div>
+
+        <div class="video-hub">
+          <div class="tab-bar" role="tablist">
+            <button class="tab-btn active" type="button" data-list="PLfhhduP714wI" data-link="https://www.youtube.com/playlist?list=PLfhhduP714wI">
+              Menderwood Shorts (Quick Laughs)
+            </button>
+            <button class="tab-btn" type="button" data-list="PLBDPcT9uDrRE" data-link="https://www.youtube.com/playlist?list=PLBDPcT9uDrRE">
+              Full Episodes (3-Min Stories)
+            </button>
+          </div>
+
+          <div class="player-wrap">
+            <iframe
+              id="ytPlayer"
+              src="https://www.youtube.com/embed/videoseries?list=PLfhhduP714wI"
+              title="Menderwood YouTube Playlist Player"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+          </div>
+
+          <div class="video-footer">
+            <a id="playlistDirectLink" class="btn btn-outline" href="https://www.youtube.com/playlist?list=PLfhhduP714wI" target="_blank" rel="noopener">
+              Open Playlist on YouTube
+            </a>
+            <a class="btn btn-coral" href="https://www.youtube.com/channel/UCgN0lF1S_PgiiUy3hwwD1dQ?sub_confirmation=1" target="_blank" rel="noopener">
+              Subscribe to Menderwood Channel
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FREE PRINTABLE LEAD MAGNET -->
+    <section id="freebie" class="reveal">
+      <div class="container">
+        <div class="freebie-box">
+          <div class="freebie-img">
+            <img src="assets/freebie_cover.png" alt="Menderwood FREE Calm Corner Starter Sampler Pack" />
+          </div>
+          <div>
+            <span class="freebie-pill">100% FREE PRINTABLE PDF</span>
+            <h2>Calm Corner Starter Pack for Home &amp; Classroom</h2>
+            <p>
+              Help kids ages 4–8 recognize big feelings, breathe like Bruno the Beaver, and reset calmly with our ready-to-print Menderwood sampler.
+            </p>
+            <ul class="freebie-list">
+              <li>Instant PDF download — zero sign-up required</li>
+              <li>Kid-friendly visual emotion check-in &amp; breathing cues</li>
+              <li>Great for parents, homeschoolers &amp; kindergarten teachers</li>
+            </ul>
+            <a class="btn btn-amber" href="downloads/Menderwood_FREE_Calm_Corner_Starter_Sampler.pdf" download>
+              Download Free PDF Now
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL PRODUCTS SHOWCASE -->
+    <section id="books" class="reveal">
+      <div class="container">
+        <div class="sec-head">
+          <span class="sec-eyebrow">Screen-Free Learning</span>
+          <h2>Menderwood Books &amp; Printable Packs</h2>
+          <p>Bring the Fix-It Friends off the screen with hands-on emotion cards, mazes, coloring pages, and STEM prompts.</p>
+        </div>
+
+        <div class="products-grid">
+          <article class="product-card">
+            <div class="product-media">
+              <img src="assets/sel_cards_preview.png" alt="Menderwood SEL Emotion Cards Building Pack Preview" />
+            </div>
+            <div class="product-body">
+              <span class="store-badge">Teachers Pay Teachers • Instant PDF</span>
+              <h3>SEL Emotion Cards &amp; STEM Building Pack</h3>
+              <p>
+                25 printable pages combining visual emotion recognition, somatic "Body Clues," coping strategies, and block/brick STEM challenges starring all 4 Menderwood heroes.
+              </p>
+              <div class="product-meta">
+                <span class="meta-tag">25 Pages (US Letter + A4)</span>
+                <span class="meta-tag">Ages 4–8 (Pre-K to 2nd)</span>
+                <span class="meta-tag">Counselor &amp; Classroom Ready</span>
+              </div>
+              <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <a class="btn btn-emerald" href="downloads/Menderwood_FREE_Calm_Corner_Starter_Sampler.pdf" download>Try Free Sampler</a>
+                <a class="btn btn-outline" href="https://www.teacherspayteachers.com/browse?search=Menderwood%20SEL%20Emotion%20Cards" target="_blank" rel="noopener">Find on TpT</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="product-card">
+            <div class="product-media">
+              <img src="assets/kdp_book_preview.png" alt="Menderwood Big Ideas Coloring and Activity Book Cover" />
+            </div>
+            <div class="product-body">
+              <span class="store-badge">Amazon Paperback • 8.5" × 11"</span>
+              <h3>Menderwood: Big Ideas Coloring &amp; Activity Book</h3>
+              <p>
+                46 large-print pages packed with bold coloring scenes, 4 progressive mazes, word searches, dot-to-dots, picture sudoku, how-to-draw tutorials, and a Junior Builder Award certificate.
+              </p>
+              <div class="product-meta">
+                <span class="meta-tag">46 Pages • 40+ Activities</span>
+                <span class="meta-tag">Screen-Free Travel &amp; Quiet Time</span>
+                <span class="meta-tag">Matte Large Format</span>
+              </div>
+              <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <a class="btn btn-amber" href="https://www.amazon.com/s?k=Menderwood+Big+Ideas+Coloring+Activity+Book" target="_blank" rel="noopener">Search on Amazon</a>
+                <a class="btn btn-outline" href="#watch">Watch Episodes</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="https://www.youtube.com/channel/UCgN0lF1S_PgiiUy3hwwD1dQ" target="_blank" rel="noopener">YouTube Channel</a>
+        <a href="https://www.youtube.com/playlist?list=PLfhhduP714wI" target="_blank" rel="noopener">Shorts Playlist</a>
+        <a href="https://www.youtube.com/playlist?list=PLBDPcT9uDrRE" target="_blank" rel="noopener">Full Episodes Playlist</a>
+        <a href="downloads/Menderwood_FREE_Calm_Corner_Starter_Sampler.pdf" download>Free Calm Corner PDF</a>
+      </div>
+      <p>&copy; 2026 Menderwood Workshop • Fix-It Friends. Small Team. Big Ideas.</p>
+    </div>
+  </footer>
+
+  <script>
+    const heroData = {
+      spark: {
+        name: "Spark the Hedgehog Inventor",
+        quote: '"One tiny pine drop beats seventeen gears — but seventeen gears look cooler!"'
+      },
+      bruno: {
+        name: "Bruno the Beaver Builder",
+        quote: '"Built a brand-new squirrel house in 60 seconds flat! Now… where did I put the door?"'
+      },
+      ollie: {
+        name: "Ollie the Owl Observer",
+        quote: '"Step one through twelve are crystal clear — wait, is my compass upside down?"'
+      },
+      bonnie: {
+        name: "Bonnie the Panda Explorer",
+        quote: '"Why walk around the giant acorn when we can Panda-Roll straight to adventure?"'
+      }
+    };
+
+    const heroCards = document.querySelectorAll('.hero-card');
+    const spotName = document.getElementById('spotName');
+    const spotQuote = document.getElementById('spotQuote');
+
+    heroCards.forEach((card) => {
+      const activate = () => {
+        heroCards.forEach((c) => c.classList.remove('active'));
+        card.classList.add('active');
+        const info = heroData[card.dataset.hero];
+        if (info) {
+          spotName.textContent = info.name;
+          spotQuote.textContent = info.quote;
+        }
+      };
+      card.addEventListener('click', activate);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activate();
+        }
+      });
+    });
+
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const ytPlayer = document.getElementById('ytPlayer');
+    const playlistDirectLink = document.getElementById('playlistDirectLink');
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const listId = btn.dataset.list;
+        ytPlayer.src = 'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(listId);
+        playlistDirectLink.href = btn.dataset.link;
+      });
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+  </script>
+</body>
+</html>
